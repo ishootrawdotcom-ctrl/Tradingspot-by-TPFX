@@ -2,7 +2,7 @@
 // backup (src/app/backup.ts) can find them; the chart workspace itself is persisted by
 // Vela under its own key (`persist: WORKSPACE_KEY` in main.ts).
 
-export const WORKSPACE_KEY = 'outliners-charts';
+export const WORKSPACE_KEY = 'tradingspot-by-tpfx';
 const PREFIX = 'oc.';
 
 export function load<T>(key: string, fallback: T): T {
@@ -18,7 +18,7 @@ export function save(key: string, value: unknown): void {
     try {
         localStorage.setItem(PREFIX + key, JSON.stringify(value));
     } catch (err) {
-        console.warn('[storage] no se pudo guardar', key, err);
+        console.warn('[storage] could not save', key, err);
     }
 }
 
@@ -83,7 +83,6 @@ export async function copyText(text: string): Promise<boolean> {
         await navigator.clipboard.writeText(text);
         return true;
     } catch {
-        // Fallback for contexts without the async clipboard permission.
         const ta = document.createElement('textarea');
         ta.value = text;
         ta.style.cssText = 'position:fixed;left:-9999px;top:0';
