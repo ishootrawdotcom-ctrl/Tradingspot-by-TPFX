@@ -1,5 +1,4 @@
-// Visual identity: Outliners dark/light themes (Vela's theme registry), the brand button and
-// the theme toggle in the topbar, and the "Acerca de" dialog with versions and attributions.
+// Visual identity: Tradingspot by TPFX dark/light themes, topbar brand button and About dialog.
 import { createTheme, registerTheme } from '@luxalgo/vela';
 import { registerWidgetAction, type WidgetContext } from '@luxalgo/vela/plugin';
 import { Dialog } from '@luxalgo/vela/ui';
@@ -7,9 +6,8 @@ import { workspace, VERSIONS } from './app';
 import { load, save } from './storage';
 
 export type ThemeMode = 'dark' | 'light';
-export const THEME_IDS: Record<ThemeMode, string> = { dark: 'outliners-dark', light: 'outliners-light' };
+export const THEME_IDS: Record<ThemeMode, string> = { dark: 'tradingspot-dark', light: 'tradingspot-light' };
 
-/** Outliners brandbook 2025: color palette (dark to light) and the gradient's mint end. */
 export const BRAND = {
     ink: '#041111',
     ink2: '#0D1916',
@@ -20,14 +18,12 @@ export const BRAND = {
     mint: '#51DFC5',
 } as const;
 
-/** Montserrat is the brandbook's text face. It styles the app's chrome only: the chart canvas
- *  keeps the narrower system sans so prices still fit the fixed-width price axis. */
 export const BRAND_FONT = "'Montserrat Variable', Montserrat, 'Segoe UI', system-ui, sans-serif";
 
 export function registerThemes(): void {
     registerTheme({
         id: THEME_IDS.dark,
-        label: 'Outliners oscuro',
+        label: 'Tradingspot Dark',
         theme: createTheme({
             base: 'dark',
             accent: BRAND.green,
@@ -38,7 +34,7 @@ export function registerThemes(): void {
     });
     registerTheme({
         id: THEME_IDS.light,
-        label: 'Outliners claro',
+        label: 'Tradingspot Light',
         theme: createTheme({
             base: 'light',
             accent: BRAND.teal,
@@ -61,18 +57,31 @@ function aboutDialog(ctx: WidgetContext): void {
     const body = document.createElement('div');
     body.className = 'oc-about';
     body.innerHTML = `
-      <div class="oc-about-head"><span class="oc-about-logo"></span><div><b>Outliners Charts</b><small>v${VERSIONS.app} · uso personal, no comercial</small></div></div>
-      <p>Plataforma personal de análisis técnico. Datos de mercado públicos de Binance, Coinbase y Hyperliquid (sin claves de API).</p>
+      <div class="oc-about-head">
+        <span class="oc-about-logo"></span>
+        <div>
+          <b>Tradingspot by TPFX</b>
+          <small>v${VERSIONS.app} · Free technical analysis platform</small>
+        </div>
+        <img class="oc-about-tpfx" src="/brand/tpfx-logo.png" alt="TPFX" />
+      </div>
+      <p>Technical analysis and charting platform by Team Profits FX (TPFX). Public market data from Binance, Coinbase and Hyperliquid (no API keys required).</p>
       <table class="oc-kv">
-        <tr><td>Motor de gráficos</td><td>Vela™ ${VERSIONS.vela} (LuxAlgo, Apache-2.0)</td></tr>
-        <tr><td>Motor de scripts</td><td>PineTS ${VERSIONS.pinets} (LuxAlgo, AGPL-3.0)</td></tr>
-        <tr><td>Puente Vela–PineTS</td><td>vela-pinets ${VERSIONS.velaPinets} (LuxAlgo, AGPL-3.0)</td></tr>
-        <tr><td>Editor de código</td><td>Monaco Editor ${VERSIONS.monaco} (Microsoft, MIT)</td></tr>
+        <tr><td>Chart Engine</td><td>Vela™ ${VERSIONS.vela} (LuxAlgo, Apache-2.0)</td></tr>
+        <tr><td>Script Engine</td><td>PineTS ${VERSIONS.pinets} (LuxAlgo, AGPL-3.0)</td></tr>
+        <tr><td>Vela–PineTS Bridge</td><td>vela-pinets ${VERSIONS.velaPinets} (LuxAlgo, AGPL-3.0)</td></tr>
+        <tr><td>Code Editor</td><td>Monaco Editor ${VERSIONS.monaco} (Microsoft, MIT)</td></tr>
       </table>
-      <p class="oc-muted">Gráficos con tecnología <a href="https://velacharts.dev" target="_blank" rel="noopener noreferrer">Vela™</a>.
-      Pine Script® es una marca de TradingView, Inc.; esta aplicación no está afiliada a TradingView ni a LuxAlgo.
-      Las señales de los indicadores de ejemplo son ejemplos técnicos, no recomendaciones de inversión.</p>`;
-    const dlg = new Dialog({ title: 'Acerca de Outliners Charts', content: body, host: ctx.host, closeOnBackdrop: true, onOpenChange: (o) => !o && setTimeout(() => dlg.destroy(), 300) });
+      <p class="oc-muted">Charts powered by <a href="https://velacharts.dev" target="_blank" rel="noopener noreferrer">Vela™</a>.
+      Pine Script® is a trademark of TradingView, Inc.; this application is not affiliated with TradingView or LuxAlgo.
+      Signals shown in sample indicators are technical examples only, not financial advice.</p>`;
+    const dlg = new Dialog({
+        title: 'About Tradingspot by TPFX',
+        content: body,
+        host: ctx.host,
+        closeOnBackdrop: true,
+        onOpenChange: (o) => !o && setTimeout(() => dlg.destroy(), 300),
+    });
     dlg.show();
 }
 
@@ -83,7 +92,7 @@ export function registerThemeActions(): void {
         align: 'left',
         order: -1000,
         icon: 'oc-logo',
-        label: 'Outliners Charts',
+        label: 'Tradingspot by TPFX',
         run: (ctx) => aboutDialog(ctx),
     });
     registerWidgetAction({
@@ -91,7 +100,7 @@ export function registerThemeActions(): void {
         target: 'topbar',
         icon: 'oc-sun',
         iconOnly: true,
-        label: 'Cambiar tema claro/oscuro',
+        label: 'Toggle light/dark theme',
         run: () => applyThemeMode(themeMode() === 'dark' ? 'light' : 'dark'),
     });
 }
