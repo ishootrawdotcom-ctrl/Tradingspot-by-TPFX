@@ -51,6 +51,7 @@ function velaPinetsWorker(): Plugin {
 }
 
 export default defineConfig({
+    base: './',
     // macroData: M2 and exchange rates for ECONOMICS:/FX:/FX_IDC: symbols (server/macro.ts).
     plugins: [velaPinetsWorker(), macroData()],
     define: {

@@ -63,7 +63,7 @@ function aboutDialog(ctx: WidgetContext): void {
           <b>Tradingspot by TPFX</b>
           <small>v${VERSIONS.app} · ${t('Free technical analysis platform', 'Plataforma gratuita de análisis técnico')}</small>
         </div>
-        <img class="oc-about-tpfx" src="/brand/tpfx-logo.png" alt="TPFX" />
+        <img class="oc-about-tpfx" src="./brand/tpfx-logo.png" alt="TPFX" />
       </div>
       <p>${t(
           'Technical analysis and charting platform by Team Profits FX (TPFX). Public market data from Binance, Coinbase and Hyperliquid (no API keys required).',
