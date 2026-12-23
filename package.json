@@ -1,8 +1,8 @@
 {
-  "name": "outliners-charts",
+  "name": "tradingspot-by-tpfx",
   "private": true,
   "version": "1.0.0",
-  "description": "Outliners Charts: plataforma personal de análisis técnico (Vela + PineTS), uso personal.",
+  "description": "Tradingspot by TPFX: technical analysis and charting platform.",
   "type": "module",
   "license": "AGPL-3.0-only",
   "scripts": {
