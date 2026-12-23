@@ -6,7 +6,6 @@ import { HyperliquidProvider } from '@luxalgo/vela/providers/hyperliquid';
 import { withThreeDay } from './market/three-day';
 import { withFuturesStream } from './market/binance-futures';
 import { MacroProvider } from './market/macro';
-import { registerHistoryAutoload } from './market/history';
 import { APP_FORMATTERS } from './app/number-format';
 import { registerLocale } from '@luxalgo/vela/plugin';
 import es from '@luxalgo/vela/locales/es';

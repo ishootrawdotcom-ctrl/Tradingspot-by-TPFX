@@ -1,7 +1,7 @@
 import { createTheme, registerTheme } from '@luxalgo/vela';
 import { registerWidgetAction, type WidgetContext } from '@luxalgo/vela/plugin';
 import { Dialog } from '@luxalgo/vela/ui';
-import { workspace, VERSIONS } from './app';
+import { workspace } from './app';
 import { t } from './i18n';
 import { load, save } from './storage';
 
@@ -55,31 +55,58 @@ export function applyThemeMode(mode: ThemeMode): void {
 
 function aboutDialog(ctx: WidgetContext): void {
     const body = document.createElement('div');
-    body.className = 'oc-about';
+    body.className = 'oc-about-modal';
     body.innerHTML = `
-      <div class="oc-about-head">
-        <span class="oc-about-logo"></span>
-        <div>
-          <b>Tradingspot by TPFX</b>
-          <small>v${VERSIONS.app} · ${t('Free technical analysis platform', 'Plataforma gratuita de análisis técnico')}</small>
+      <div class="oc-about-top">
+        <div class="oc-about-badges">
+          <span class="oc-about-icon-badge">
+            <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="5"/>
+              <rect x="20" y="33" width="5.5" height="11" rx="2.5" fill="#25A091"/>
+              <rect x="29.25" y="20" width="5.5" height="24" rx="2.5" fill="#51DFC5"/>
+              <rect x="38.5" y="26" width="5.5" height="18" rx="2.5" fill="#25A091"/>
+            </svg>
+          </span>
+          <img class="oc-about-gold-wolf" src="./brand/eduardo.jpg" alt="TPFX" />
         </div>
-        <img class="oc-about-tpfx" src="./brand/tpfx-logo.png" alt="TPFX" />
+        <div class="oc-about-title-block">
+          <div class="oc-about-title-name">Tradingspot by TPFX</div>
+          <div class="oc-about-title-sub">v1.0.0 · ${t('free & open access', 'acceso libre y gratuito')}</div>
+        </div>
       </div>
-      <p>${t(
-          'Technical analysis and charting platform by Team Profits FX (TPFX). Public market data from Binance, Coinbase and Hyperliquid (no API keys required).',
-          'Plataforma de análisis técnico y gráficos por Team Profits FX (TPFX). Datos de mercado públicos de Binance, Coinbase y Hyperliquid (sin claves de API).',
+
+      <p class="oc-about-desc">${t(
+          'Technical analysis platform. Public live market data from Binance, Coinbase, Hyperliquid and Kraken (no API keys required).',
+          'Plataforma de análisis técnico. Datos de mercado públicos en vivo de Binance, Coinbase, Hyperliquid y Kraken (sin claves de API).',
       )}</p>
-      <table class="oc-kv">
-        <tr><td>${t('Chart Engine', 'Motor de gráficos')}</td><td>Vela™ ${VERSIONS.vela} (LuxAlgo, Apache-2.0)</td></tr>
-        <tr><td>${t('Script Engine', 'Motor de scripts')}</td><td>PineTS ${VERSIONS.pinets} (LuxAlgo, AGPL-3.0)</td></tr>
-        <tr><td>${t('Vela–PineTS Bridge', 'Puente Vela–PineTS')}</td><td>vela-pinets ${VERSIONS.velaPinets} (LuxAlgo, AGPL-3.0)</td></tr>
-        <tr><td>${t('Code Editor', 'Editor de código')}</td><td>Monaco Editor ${VERSIONS.monaco} (Microsoft, MIT)</td></tr>
-      </table>
-      <p class="oc-muted">${t('Charts powered by', 'Gráficos con tecnología')} <a href="https://velacharts.dev" target="_blank" rel="noopener noreferrer">Vela™</a>.
-      ${t(
-          'Pine Script® is a trademark of TradingView, Inc.; this application is not affiliated with TradingView or LuxAlgo. Signals shown in sample indicators are technical examples only, not financial advice.',
-          'Pine Script® es una marca de TradingView, Inc.; esta aplicación no está afiliada a TradingView ni a LuxAlgo. Las señales de los indicadores de ejemplo son ejemplos técnicos, no recomendaciones de inversión.',
-      )}</p>`;
+
+      <div class="oc-about-creator-card">
+        <div class="oc-about-avatar-wrap">
+          <img class="oc-about-avatar" src="https://raw.githubusercontent.com/ishootrawdotcom-ctrl/Tradingspot-by-TPFX/main/public/brand/eduardo.jpg" onerror="this.src='./brand/tpfx-logo.png'" alt="Eduardo Rincón" />
+        </div>
+        <div class="oc-about-creator-info">
+          <div class="oc-about-creator-header">
+            <span class="oc-about-creator-name">Eduardo Rincón</span>
+            <span class="oc-about-tpfx-tag">TPFX</span>
+          </div>
+          <div class="oc-about-creator-role">${t('Trader & Founder · Team Profits FX', 'Trader y Fundador · Team Profits FX')}</div>
+          <div class="oc-about-creator-quote">${t(
+              'Welcome to my free trading platform. Built so every trader can analyze Nasdaq, Forex, Crypto & Commodities with zero limits.',
+              'Bienvenido a mi plataforma de trading gratuita. Creada para que cada trader pueda analizar Nasdaq, Forex, Cripto y Materias Primas sin límites.',
+          )}</div>
+        </div>
+      </div>
+
+      <div class="oc-about-actions">
+        <a class="oc-about-btn oc-about-btn-telegram" href="https://t.me/+dJBq3jsXzpI4Mjkx" target="_blank" rel="noopener noreferrer">
+          ${t('Join Free Telegram Community', 'Unirme al Telegram Gratuito')}
+        </a>
+        <a class="oc-about-btn oc-about-btn-website" href="https://www.teamprofitsfx.com" target="_blank" rel="noopener noreferrer">
+          www.teamprofitsfx.com
+        </a>
+      </div>
+    `;
+
     const dlg = new Dialog({
         title: t('About Tradingspot by TPFX', 'Acerca de Tradingspot by TPFX'),
         content: body,

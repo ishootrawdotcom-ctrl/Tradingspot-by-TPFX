@@ -1,24 +1,41 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="color-scheme" content="dark light" />
         <meta name="theme-color" content="#041111" />
-        <title>Outliners Charts</title>
+        <title>Tradingspot by TPFX — Charts</title>
         <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     </head>
     <body>
-        <div id="app" aria-label="Outliners Charts"></div>
+        <div id="app" aria-label="Tradingspot by TPFX"></div>
         <div id="oc-splash" role="status" aria-live="polite">
             <div class="oc-splash-inner">
-                <!-- Brandbook 2025: white logo on the brand gradient. -->
-                <img class="oc-splash-logo" src="/brand/outliners-vertical-blanco.svg" alt="Outliners" width="170" height="142" />
-                <div class="oc-splash-title">Charts</div>
+                <div class="oc-splash-dual-brand">
+                    <div class="oc-splash-ts-brand">
+                        <svg width="46" height="46" viewBox="0 0 64 64" fill="none" class="oc-splash-ts-icon">
+                            <circle cx="32" cy="32" r="24" stroke="#FFFFFF" stroke-width="4.5"/>
+                            <rect x="20" y="33" width="5.5" height="11" rx="2.5" fill="#51DFC5"/>
+                            <rect x="29.25" y="20" width="5.5" height="24" rx="2.5" fill="#51DFC5"/>
+                            <rect x="38.5" y="26" width="5.5" height="18" rx="2.5" fill="#51DFC5"/>
+                        </svg>
+                        <div class="oc-splash-ts-texts">
+                            <span class="oc-splash-ts-name">Tradingspot</span>
+                            <span class="oc-splash-ts-by">by TPFX</span>
+                        </div>
+                    </div>
+
+                    <div class="oc-splash-tpfx-brand">
+                        <img src="./brand/tpfx-logo.png" alt="Team Profits" class="oc-splash-tpfx-img" />
+                    </div>
+                </div>
+
+                <div class="oc-splash-title">C H A R T S</div>
                 <div class="oc-splash-bar" aria-hidden="true"></div>
-                <div class="oc-splash-sub">Conectando con los mercados…</div>
+                <div class="oc-splash-sub">Conectando con los mercados...</div>
             </div>
         </div>
-        <script type="module" src="/src/main.ts"></script>
+        <script type="module" src="./src/main.ts"></script>
     </body>
 </html>
