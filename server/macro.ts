@@ -5,7 +5,7 @@
 //   GET /api/macro/fx/<CUR>    → US dollars per one unit of <CUR>, daily
 // and gets `{ points: [[periodStartEpochMs, value], ...], source, url, updatedAt, stale? }`.
 // Every series is downloaded from an official, free source that needs no API key, normalised
-// to base units (no millions/billions) and cached on disk (node_modules/.cache/outliners-macro),
+// to base units (no millions/billions) and cached on disk (node_modules/.cache/tradingspot-macro),
 // so the browser never depends on a source's CORS headers and a source that is down falls back
 // to the last good copy (flagged `stale`). Nothing here is invented: a series that cannot be
 // fetched and has no cached copy answers an error, and the chart shows it as missing (na).
@@ -29,7 +29,7 @@ interface Fetched {
     points: Point[];
 }
 
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) OutlinersCharts/1.0 (uso personal)';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) TradingspotByTPFX/1.0 (uso personal)';
 const START_YEAR = 1999;
 const HOURS = 3_600_000;
 /** A copy younger than this is served as is. */
@@ -452,7 +452,7 @@ async function fxFetch(cur: string): Promise<Fetched> {
 
 // ── Cache ───────────────────────────────────────────────────────────────────────────────
 
-let cacheDir = join(process.cwd(), 'node_modules', '.cache', 'outliners-macro');
+let cacheDir = join(process.cwd(), 'node_modules', '.cache', 'tradingspot-macro');
 const memory = new Map<string, { payload: Payload; at: number }>();
 const inflight = new Map<string, Promise<Payload>>();
 const lastFailure = new Map<string, number>();
@@ -556,7 +556,7 @@ export function macroData(): Plugin {
     return {
         name: 'oc-macro-data',
         configResolved(config) {
-            cacheDir = join(config.root, 'node_modules', '.cache', 'outliners-macro');
+            cacheDir = join(config.root, 'node_modules', '.cache', 'tradingspot-macro');
         },
         configureServer(server) {
             server.middlewares.use('/api/macro', handler);

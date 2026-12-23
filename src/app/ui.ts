@@ -1,10 +1,8 @@
-// Small DOM + dialog helpers shared by the app's panels (built on Vela's UI kit Dialog).
-import { Dialog } from '@luxalgo/vela/ui';
-import { iconMarkup } from '@luxalgo/vela/ui';
+import { Dialog, iconMarkup } from '@luxalgo/vela/ui';
+import { dateLocale, t } from './i18n';
 
 type Attrs = Record<string, string | number | boolean | undefined | null>;
 
-/** `h('button.oc-btn', { title: 'x' }, 'Texto')` — tiny hyperscript. */
 export function h<K extends keyof HTMLElementTagNameMap>(sel: K | `${K}.${string}`, attrs: Attrs = {}, ...children: Array<Node | string | null | undefined | false>): HTMLElementTagNameMap[K] {
     const [tag, ...classes] = sel.split('.');
     const el = document.createElement(tag as K);
@@ -25,7 +23,6 @@ export function icon(id: string): HTMLElement {
     return span;
 }
 
-/** A compact button: icon and/or text, with a tooltip. */
 export function btn(label: string, opts: { icon?: string; text?: string; cls?: string; onClick?: (e: MouseEvent) => void; testid?: string } = {}): HTMLButtonElement {
     const b = h('button.oc-btn', { type: 'button', title: label, 'aria-label': label, 'data-testid': opts.testid });
     if (opts.cls) b.className += ' ' + opts.cls;
@@ -53,7 +50,7 @@ function openDialog(host: HTMLElement, title: string, content: HTMLElement, foot
     return dlg;
 }
 
-export function confirmDialog(host: HTMLElement, title: string, message: string, okLabel = 'Aceptar', danger = false): Promise<boolean> {
+export function confirmDialog(host: HTMLElement, title: string, message: string, okLabel = t('OK', 'Aceptar'), danger = false): Promise<boolean> {
     return new Promise((resolve) => {
         let done = false;
         const finish = (v: boolean): void => {
@@ -63,7 +60,7 @@ export function confirmDialog(host: HTMLElement, title: string, message: string,
             dlg.hide();
         };
         const body = h('div.oc-dialog-text', { text: message });
-        const cancel = h('button.oc-btn', { type: 'button', text: 'Cancelar' });
+        const cancel = h('button.oc-btn', { type: 'button', text: t('Cancel', 'Cancelar') });
         const ok = h(danger ? 'button.oc-btn.oc-btn-danger' : 'button.oc-btn.oc-btn-primary', { type: 'button', text: okLabel, 'data-testid': 'confirm-ok' });
         const footer = h('div.oc-dialog-actions', {}, cancel, ok);
         const dlg = openDialog(host, title, body, footer, () => finish(false));
@@ -83,8 +80,8 @@ export function promptDialog(host: HTMLElement, title: string, label: string, va
         };
         const input = h('input.oc-input', { type: 'text', value, 'aria-label': label, 'data-testid': 'prompt-input' });
         const body = h('label.oc-field', {}, h('span', { text: label }), input);
-        const cancel = h('button.oc-btn', { type: 'button', text: 'Cancelar' });
-        const ok = h('button.oc-btn.oc-btn-primary', { type: 'button', text: 'Aceptar', 'data-testid': 'prompt-ok' });
+        const cancel = h('button.oc-btn', { type: 'button', text: t('Cancel', 'Cancelar') });
+        const ok = h('button.oc-btn.oc-btn-primary', { type: 'button', text: t('OK', 'Aceptar'), 'data-testid': 'prompt-ok' });
         const footer = h('div.oc-dialog-actions', {}, cancel, ok);
         const dlg = openDialog(host, title, body, footer, () => finish(null));
         cancel.onclick = () => finish(null);
@@ -99,7 +96,6 @@ export function promptDialog(host: HTMLElement, title: string, label: string, va
     });
 }
 
-/** A searchable pick list; resolves with the chosen item or null. */
 export function pickDialog<T>(host: HTMLElement, title: string, items: T[], render: (item: T) => { label: string; detail?: string }): Promise<T | null> {
     return new Promise((resolve) => {
         let done = false;
@@ -109,7 +105,7 @@ export function pickDialog<T>(host: HTMLElement, title: string, items: T[], rend
             resolve(v);
             dlg.hide();
         };
-        const search = h('input.oc-input', { type: 'search', placeholder: 'Buscar…', 'aria-label': 'Buscar' });
+        const search = h('input.oc-input', { type: 'search', placeholder: t('Search...', 'Buscar…'), 'aria-label': t('Search', 'Buscar') });
         const list = h('div.oc-pick-list');
         const paint = (): void => {
             const q = search.value.trim().toLowerCase();
@@ -121,12 +117,12 @@ export function pickDialog<T>(host: HTMLElement, title: string, items: T[], rend
                 row.onclick = () => finish(item);
                 list.append(row);
             }
-            if (!list.childElementCount) list.append(h('div.oc-empty', { text: 'Sin resultados.' }));
+            if (!list.childElementCount) list.append(h('div.oc-empty', { text: t('No results.', 'Sin resultados.') }));
         };
         search.addEventListener('input', paint);
         paint();
         const body = h('div.oc-pick', {}, search, list);
-        const cancel = h('button.oc-btn', { type: 'button', text: 'Cerrar' });
+        const cancel = h('button.oc-btn', { type: 'button', text: t('Close', 'Cerrar') });
         const dlg = openDialog(host, title, body, h('div.oc-dialog-actions', {}, cancel), () => finish(null));
         cancel.onclick = () => finish(null);
         setTimeout(() => search.focus(), 50);
@@ -134,4 +130,4 @@ export function pickDialog<T>(host: HTMLElement, title: string, items: T[], rend
 }
 
 export const fmtDate = (ms: number): string =>
-    new Date(ms).toLocaleString('es', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    new Date(ms).toLocaleString(dateLocale(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });

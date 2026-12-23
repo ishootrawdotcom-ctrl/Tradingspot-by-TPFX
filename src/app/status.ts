@@ -1,18 +1,19 @@
-// Connection status in the topbar: provider of the active chart and whether its data is live,
-// delayed (no update for a while) or offline. Also feeds the chart's live price to the quote
-// feed (alerts on the charted symbol) and turns data errors into readable messages.
 import type { Vela } from '@luxalgo/vela';
 import { registerWidgetAction, registerWidgetAttachment, type WidgetContext } from '@luxalgo/vela/plugin';
 import { normalizeSymbol, publishFromChart } from '../market/feed';
 import { isMacroProvider } from '../market/macro';
+import { t } from './i18n';
 
-const PROVIDER: Record<string, string> = {
-    binance: 'Binance',
-    coinbase: 'Coinbase',
-    hyperliquid: 'Hyperliquid',
-    economics: 'Datos macro',
-    fx: 'Divisas',
-    fx_idc: 'Divisas',
+const providerLabel = (p: string | undefined): string => {
+    const map: Record<string, string> = {
+        binance: 'Binance',
+        coinbase: 'Coinbase',
+        hyperliquid: 'Hyperliquid',
+        economics: t('Macro data', 'Datos macro'),
+        fx: t('Forex', 'Divisas'),
+        fx_idc: t('Forex', 'Divisas'),
+    };
+    return map[p ?? ''] ?? p ?? '—';
 };
 const STALE_MS = 90_000;
 
@@ -33,18 +34,18 @@ function render(btnEl: HTMLElement, level: Level, text: string, title: string): 
     btnEl.classList.add('oc-status');
     if (label.textContent !== text) label.textContent = text;
     btnEl.title = title;
-    btnEl.setAttribute('aria-label', `Estado de conexión: ${text}`);
+    btnEl.setAttribute('aria-label', `${t('Connection status', 'Estado de conexión')}: ${text}`);
 }
 
 export function registerStatus(): void {
     registerWidgetAction({
         id: 'oc.status',
         target: 'topbar',
-        label: 'Estado de conexión',
+        label: t('Connection status', 'Estado de conexión'),
         order: -100,
         run: (ctx) => {
             const m = ctx.chart.market;
-            ctx.toast(`${PROVIDER[m.provider ?? ''] ?? m.provider ?? '—'} · ${m.symbol ?? ''} · ${navigator.onLine ? 'red disponible' : 'sin red'}`, 'info');
+            ctx.toast(`${providerLabel(m.provider)} · ${m.symbol ?? ''} · ${navigator.onLine ? t('network online', 'red disponible') : t('offline', 'sin red')}`, 'info');
         },
     });
 
@@ -79,10 +80,13 @@ export function registerStatus(): void {
                         lastBar = 0;
                     }),
                     chart.on('data:unavailable', (e) => {
-                        const why = e.reason === 'timeframe' ? `la temporalidad no está disponible para ${e.symbol}${e.finest ? ` (mínima: ${e.finest})` : ''}` : `no hay datos para ${e.symbol} (${e.reason})`;
-                        ctx.toast(`Datos no disponibles: ${why}`, 'error');
+                        const why =
+                            e.reason === 'timeframe'
+                                ? t(`timeframe not available for ${e.symbol}${e.finest ? ` (finest: ${e.finest})` : ''}`, `la temporalidad no está disponible para ${e.symbol}${e.finest ? ` (mínima: ${e.finest})` : ''}`)
+                                : t(`no data for ${e.symbol} (${e.reason})`, `no hay datos para ${e.symbol} (${e.reason})`);
+                        ctx.toast(`${t('Data unavailable', 'Datos no disponibles')}: ${why}`, 'error');
                     }),
-                    chart.on('data:unresolved', (e) => ctx.toast(`Ningún proveedor reconoce «${e.symbol}»`, 'error')),
+                    chart.on('data:unresolved', (e) => ctx.toast(t(`No provider recognizes "${e.symbol}"`, `Ningún proveedor reconoce «${e.symbol}»`), 'error')),
                 ];
             };
 
@@ -91,28 +95,43 @@ export function registerStatus(): void {
                 const el = ctx.host.querySelector<HTMLElement>('[data-action-id="oc.status"]');
                 if (!el || !chart) return;
                 const m = chart.market;
-                const provider = PROVIDER[m.provider ?? ''] ?? m.provider ?? '—';
+                const provider = providerLabel(m.provider);
                 let level: Level;
                 let text: string;
                 if (!navigator.onLine || m.offline) {
                     level = 'offline';
-                    text = 'Sin conexión';
+                    text = t('Offline', 'Sin conexión');
                 } else if (loading && !lastBar) {
                     level = 'connecting';
-                    text = 'Conectando…';
+                    text = t('Connecting...', 'Conectando…');
                 } else if (isMacroProvider(m.provider)) {
-                    // Official figures: daily or monthly, never a live tape.
-                    render(el, 'live', `${provider} · Oficial`, `Proveedor: ${provider}\nSímbolo: ${m.symbol ?? '—'}\nDatos oficiales (bancos centrales, FMI, OCDE) descargados por el servidor local, sin claves.\nSe actualizan cada 6 a 12 horas.`);
+                    render(
+                        el,
+                        'live',
+                        `${provider} · ${t('Official', 'Oficial')}`,
+                        t(
+                            `Provider: ${provider}\nSymbol: ${m.symbol ?? '—'}\nOfficial data (central banks, IMF, OECD) fetched by the local server, no keys.\nUpdated every 6 to 12 hours.`,
+                            `Proveedor: ${provider}\nSímbolo: ${m.symbol ?? '—'}\nDatos oficiales (bancos centrales, FMI, OCDE) descargados por el servidor local, sin claves.\nSe actualizan cada 6 a 12 horas.`,
+                        ),
+                    );
                     return;
                 } else if (lastBar && Date.now() - lastBar > STALE_MS) {
                     level = 'delayed';
-                    text = 'Retrasado';
+                    text = t('Delayed', 'Retrasado');
                 } else {
                     level = 'live';
-                    text = 'En vivo';
+                    text = t('Live', 'En vivo');
                 }
-                const ago = lastBar ? `${Math.round((Date.now() - lastBar) / 1000)} s` : '—';
-                render(el, level, `${provider} · ${text}`, `Proveedor: ${provider}\nSímbolo: ${m.symbol ?? '—'}\nÚltima actualización: hace ${ago}\nDatos en tiempo real vía API pública (sin claves).`);
+                const ago = lastBar ? `${Math.round((Date.now() - lastBar) / 1000)}s` : '—';
+                render(
+                    el,
+                    level,
+                    `${provider} · ${text}`,
+                    t(
+                        `Provider: ${provider}\nSymbol: ${m.symbol ?? '—'}\nLast update: ${ago} ago\nReal-time data via public API (no keys).`,
+                        `Proveedor: ${provider}\nSímbolo: ${m.symbol ?? '—'}\nÚltima actualización: hace ${ago}\nDatos en tiempo real vía API pública (sin claves).`,
+                    ),
+                );
             };
             const timer = window.setInterval(tick, 1000);
             window.addEventListener('online', tick);

@@ -1,10 +1,6 @@
-// Progressive history: when the user scrolls back to the oldest loaded bar, load a deeper history
-// (double the depth, up to MAX_BARS) keeping the current view, like TradingView's scroll-back.
-// Vela itself loads a fixed depth (`bars`, also editable in the chart settings) and backfills deep
-// requests in chunks; this only asks for more depth through the public `chart.setMarket({ bars })`.
-// It stops when the exchange has no older data (`history:complete` reason 'genesis').
 import type { Vela } from '@luxalgo/vela';
 import { registerWidgetAttachment, type WidgetContext } from '@luxalgo/vela/plugin';
+import { dateLocale, t } from '../app/i18n';
 
 const MAX_BARS = 20_000;
 
@@ -25,7 +21,7 @@ export function registerHistoryAutoload(): void {
                 if (!depth || depth >= MAX_BARS) return;
                 const next = Math.min(MAX_BARS, depth * 2);
                 busy = true;
-                ctx.toast(`Cargando más historial (${next.toLocaleString('es')} velas)…`, 'info');
+                ctx.toast(t(`Loading more history (${next.toLocaleString(dateLocale())} bars)...`, `Cargando más historial (${next.toLocaleString(dateLocale())} velas)…`), 'info');
                 void chart
                     .setMarket({ bars: next, visibleRange: { from: range.from, to: range.to } })
                     .catch(() => undefined)

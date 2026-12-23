@@ -1,13 +1,6 @@
-// Chart data for macro-economic symbols, as TradingView writes them:
-//   ECONOMICS:USM2                    M2 money supply of an economy, in its own currency
-//   FX:EURUSD, FX_IDC:CADUSD          daily exchange rate (US dollars per euro, per Canadian dollar…)
-//   ECONOMICS:EUM2*FX:EURUSD          any operation between them: + - * / and parentheses
-// The values come from official sources through the local server (server/macro.ts); this
-// provider turns them into bars on the requested timeframe's grid. A monthly or daily value
-// holds until the next one is published (no gaps, like TradingView's `gaps_off`), and
-// open = high = low = close, since there is one value per period.
 import type { BarRange, DataProvider, OHLCV, ProviderInfo, SymbolDescriptor, SymbolInfo } from '@luxalgo/vela';
 import { workspace } from '../app/app';
+import { t } from '../app/i18n';
 import { FX_CURRENCIES, M2_BY_CODE, M2_SERIES, MACRO_PREFIXES, parseFxPair } from './macro-catalog';
 import { bucketOf } from './three-day';
 
@@ -17,13 +10,11 @@ type Kind = 'm2' | 'fx';
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
-const MONDAY = 4 * DAY; // 1970-01-05, the first Monday after the epoch
+const MONDAY = 4 * DAY;
 const MAX_BARS = 20_000;
 const CLIENT_TTL = 30 * MIN;
 const RETRY_AFTER = MIN;
 const REFRESH_EVERY = 15 * MIN;
-
-// ── Series from the local server ────────────────────────────────────────────────────────
 
 const loaded = new Map<string, { until: number; promise: Promise<Point[]> }>();
 const told = new Set<string>();
@@ -34,21 +25,20 @@ function tell(key: string, text: string, kind: 'info' | 'error'): void {
     workspace()?.toast(text, kind, 12_000);
 }
 
-// Problems with series are told once per series and session, gathered into one message: a
-// script asks for dozens of series at once, and without a network they all fail together.
 const problems = { failed: new Map<string, string>(), stale: new Set<string>() };
 let flushTimer = 0;
-const listOf = (xs: string[]): string => (xs.length > 5 ? `${xs.slice(0, 5).join(', ')} y ${xs.length - 5} más` : xs.join(', '));
+const listOf = (xs: string[]): string => (xs.length > 5 ? `${xs.slice(0, 5).join(', ')} ${t('and', 'y')} ${xs.length - 5} ${t('more', 'más')}` : xs.join(', '));
 
 function flushProblems(): void {
     flushTimer = 0;
-    // One message: the shell shows one toast at a time, and a second would hide the first.
     const parts: string[] = [];
     if (problems.failed.size) {
         const [reason] = problems.failed.values();
-        parts.push(`No se pudieron cargar ${listOf([...problems.failed.keys()])}: ${reason}.`);
+        parts.push(t(`Could not load ${listOf([...problems.failed.keys()])}: ${reason}.`, `No se pudieron cargar ${listOf([...problems.failed.keys()])}: ${reason}.`));
     }
-    if (problems.stale.size) parts.push(`La fuente oficial no respondió: se muestra la última copia guardada de ${listOf([...problems.stale])}.`);
+    if (problems.stale.size) {
+        parts.push(t(`Official source did not respond: showing last cached copy of ${listOf([...problems.stale])}.`, `La fuente oficial no respondió: se muestra la última copia guardada de ${listOf([...problems.stale])}.`));
+    }
     if (parts.length) workspace()?.toast(parts.join(' '), problems.failed.size ? 'error' : 'info', 12_000);
     problems.failed.clear();
     problems.stale.clear();
@@ -72,19 +62,17 @@ function loadSeries(kind: Kind, code: string): Promise<Point[]> {
     entry.promise = (async () => {
         const res = await fetch(`/api/macro/${kind}/${code}`);
         const body = (await res.json().catch(() => ({}))) as { points?: Point[]; stale?: boolean; source?: string; error?: string };
-        if (!res.ok || !Array.isArray(body.points)) throw new Error(body.error ?? `el servidor local respondió ${res.status}`);
+        if (!res.ok || !Array.isArray(body.points)) throw new Error(body.error ?? `server status ${res.status}`);
         if (body.stale) report('stale', seriesLabel(kind, code));
         return body.points;
     })();
     entry.promise.catch((err: unknown) => {
-        entry.until = Date.now() + RETRY_AFTER; // a failed load is asked again soon
+        entry.until = Date.now() + RETRY_AFTER;
         report('failed', seriesLabel(kind, code), err instanceof Error ? err.message : String(err));
     });
     loaded.set(id, entry);
     return entry.promise;
 }
-
-// ── Expressions ─────────────────────────────────────────────────────────────────────────
 
 type Node =
     | { k: 'num'; v: number }
@@ -94,21 +82,19 @@ type Node =
 
 const TOKEN = /\s*(?:(\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|([A-Za-z_][A-Za-z0-9_]*(?::[A-Za-z0-9_.!]+)?)|([-+*/()]))/y;
 
-/** One symbol of an expression, `PREFIX:TICKER` or a bare ticker of the provider's own prefix. */
 function symbolNode(text: string, ownPrefix: string): Node {
     const colon = text.indexOf(':');
     const prefix = (colon < 0 ? ownPrefix : text.slice(0, colon)).toUpperCase();
     const ticker = (colon < 0 ? text : text.slice(colon + 1)).toUpperCase();
     if (!MACRO_PREFIXES.includes(prefix)) {
-        throw new Error(`«${text}» no es un dato macro: en una operación solo se pueden combinar símbolos ECONOMICS:, FX: y FX_IDC:`);
+        throw new Error(t(`"${text}" is not macro data: only ECONOMICS:, FX: and FX_IDC: symbols can be combined`, `«${text}» no es un dato macro: en una operación solo se pueden combinar símbolos ECONOMICS:, FX: y FX_IDC:`));
     }
     if (prefix === 'ECONOMICS') {
-        if (!M2_BY_CODE.has(ticker)) throw new Error(`ECONOMICS:${ticker} no está disponible (hay M2 de: ${M2_SERIES.map((s) => s.code).join(', ')})`);
+        if (!M2_BY_CODE.has(ticker)) throw new Error(`ECONOMICS:${ticker} ${t('unavailable', 'no está disponible')}`);
         return { k: 'series', kind: 'm2', code: ticker };
     }
     const pair = parseFxPair(ticker);
-    if (!pair) throw new Error(`${prefix}:${ticker} no está disponible (monedas: ${Object.keys(FX_CURRENCIES).join(', ')})`);
-    // US dollars per BASE divided by US dollars per QUOTE = QUOTE per BASE.
+    if (!pair) throw new Error(`${prefix}:${ticker} ${t('unavailable', 'no está disponible')}`);
     const leg = (cur: string): Node => (cur === 'USD' ? { k: 'num', v: 1 } : { k: 'series', kind: 'fx', code: cur });
     return { k: 'op', op: '/', a: leg(pair[0]), b: leg(pair[1]) };
 }
@@ -121,7 +107,7 @@ function parse(ticker: string, ownPrefix: string): Node {
     while (pos < text.length) {
         TOKEN.lastIndex = pos;
         const m = TOKEN.exec(text);
-        if (!m) throw new Error(`No se entiende «${text}» desde «${text.slice(pos)}»`);
+        if (!m) throw new Error(`Cannot parse "${text}"`);
         tokens.push(m[1] ?? m[2] ?? m[3]!);
         pos = TOKEN.lastIndex;
     }
@@ -144,21 +130,21 @@ function parse(ticker: string, ownPrefix: string): Node {
         return node;
     };
     const factor = (): Node => {
-        const t = tokens[i++];
-        if (t === undefined) throw new Error(`Falta un término al final de «${text}»`);
-        if (t === '-') return { k: 'neg', a: factor() };
-        if (t === '+') return factor();
-        if (t === '(') {
+        const tkn = tokens[i++];
+        if (tkn === undefined) throw new Error(`Missing term at end of "${text}"`);
+        if (tkn === '-') return { k: 'neg', a: factor() };
+        if (tkn === '+') return factor();
+        if (tkn === '(') {
             const node = expr();
-            if (tokens[i++] !== ')') throw new Error(`Falta «)» en «${text}»`);
+            if (tokens[i++] !== ')') throw new Error(`Missing ")" in "${text}"`);
             return node;
         }
-        if (/^\d/.test(t)) return { k: 'num', v: Number(t) };
-        if (/^[A-Za-z_]/.test(t)) return symbolNode(t, ownPrefix);
-        throw new Error(`«${t}» fuera de lugar en «${text}»`);
+        if (/^\d/.test(tkn)) return { k: 'num', v: Number(tkn) };
+        if (/^[A-Za-z_]/.test(tkn)) return symbolNode(tkn, ownPrefix);
+        throw new Error(`Unexpected "${tkn}" in "${text}"`);
     };
     const node = expr();
-    if (i < tokens.length) throw new Error(`«${tokens[i]}» fuera de lugar en «${text}»`);
+    if (i < tokens.length) throw new Error(`Unexpected "${tokens[i]}" in "${text}"`);
     return node;
 }
 
@@ -185,23 +171,18 @@ function evaluate(node: Node, value: (kind: Kind, code: string) => number): numb
     }
 }
 
-// ── Timeframe grid ──────────────────────────────────────────────────────────────────────
-
 interface Grid {
-    /** Open time of the bar that contains `t`. */
     start(t: number): number;
-    /** Open time of the bar after the one opening at `slot`. */
     next(slot: number): number;
-    /** A rough bar length, to size a window. */
     approx: number;
 }
 
-const fixed = (step: number): Grid => ({ start: (t) => Math.floor(t / step) * step, next: (s) => s + step, approx: step });
+const fixed = (step: number): Grid => ({ start: (t0) => Math.floor(t0 / step) * step, next: (s) => s + step, approx: step });
 
 function gridOf(timeframe: string): Grid {
     const m = /^(\d*)([a-zA-Z]?)$/.exec(timeframe.trim());
     const n = m && m[1] ? Number(m[1]) : 1;
-    if (!m || !(n >= 1)) throw new Error(`Temporalidad no reconocida: ${timeframe}`);
+    if (!m || !(n >= 1)) throw new Error(`Unknown timeframe: ${timeframe}`);
     switch (m[2]) {
         case '':
         case 'm':
@@ -214,16 +195,15 @@ function gridOf(timeframe: string): Grid {
             return fixed(n * HOUR);
         case 'D':
         case 'd':
-            // 3D uses the same buckets as the crypto charts (src/market/three-day.ts).
             return n === 3 ? { start: bucketOf, next: (s) => s + 3 * DAY, approx: 3 * DAY } : fixed(n * DAY);
         case 'W':
         case 'w': {
             const step = 7 * DAY * n;
-            return { start: (t) => Math.floor((t - MONDAY) / step) * step + MONDAY, next: (s) => s + step, approx: step };
+            return { start: (t0) => Math.floor((t0 - MONDAY) / step) * step + MONDAY, next: (s) => s + step, approx: step };
         }
         case 'M': {
-            const start = (t: number): number => {
-                const d = new Date(t);
+            const start = (t0: number): number => {
+                const d = new Date(t0);
                 return Date.UTC(d.getUTCFullYear(), Math.floor(d.getUTCMonth() / n) * n, 1);
             };
             const next = (s: number): number => {
@@ -233,11 +213,10 @@ function gridOf(timeframe: string): Grid {
             return { start, next, approx: 31 * DAY * n };
         }
         default:
-            throw new Error(`Temporalidad no disponible para datos macro: ${timeframe}`);
+            throw new Error(`Timeframe unavailable for macro data: ${timeframe}`);
     }
 }
 
-/** The bar open times a request covers, oldest first, capped at MAX_BARS. */
 function slots(grid: Grid, range: BarRange): number[] {
     const now = Date.now();
     const to = Math.min(range.to ?? now, now);
@@ -249,7 +228,6 @@ function slots(grid: Grid, range: BarRange): number[] {
     return out.length > limit ? out.slice(-limit) : out;
 }
 
-/** Reads a series forward in time: the last value published before `end`. */
 function sampler(points: readonly Point[]): (end: number) => number {
     let i = -1;
     return (end) => {
@@ -258,12 +236,7 @@ function sampler(points: readonly Point[]): (end: number) => number {
     };
 }
 
-// ── Provider ────────────────────────────────────────────────────────────────────────────
-
-const DISPLAY: Record<string, string> = { economics: 'Datos macro', fx: 'Divisas', fx_idc: 'Divisas' };
-
-/** Whether a provider name belongs to this module (for the status bar). */
-export const isMacroProvider = (name: string | undefined): boolean => !!name && name in DISPLAY;
+export const isMacroProvider = (name: string | undefined): boolean => name === 'economics' || name === 'fx' || name === 'fx_idc';
 
 export class MacroProvider implements DataProvider {
     private readonly parsed = new Map<string, Node>();
@@ -280,17 +253,18 @@ export class MacroProvider implements DataProvider {
     }
 
     info(): ProviderInfo {
-        return { name: this.name, displayName: DISPLAY[this.name], capabilities: { enumerate: this.name !== 'fx_idc', stream: true, symbolInfo: true } };
+        const displayName = this.name === 'economics' ? t('Macro data', 'Datos macro') : t('Forex', 'Divisas');
+        return { name: this.name, displayName, capabilities: { enumerate: this.name !== 'fx_idc', stream: true, symbolInfo: true } };
     }
 
     async listSymbols(): Promise<SymbolDescriptor[]> {
         if (this.name === 'economics') {
-            return M2_SERIES.map((s) => ({ ticker: s.code, description: `Oferta monetaria M2 · ${s.country} (${s.currency})`, type: 'economic' }));
+            return M2_SERIES.map((s) => ({ ticker: s.code, description: `M2 Money Supply · ${s.country} (${s.currency})`, type: 'economic' }));
         }
         if (this.name === 'fx') {
             return Object.keys(FX_CURRENCIES)
                 .filter((c) => c !== 'USD' && c !== 'FIM')
-                .map((c) => ({ ticker: `${c}USD`, description: `${c} / USD · diario`, type: 'forex' }));
+                .map((c) => ({ ticker: `${c}USD`, description: `${c} / USD · daily`, type: 'forex' }));
         }
         return [];
     }
@@ -302,7 +276,7 @@ export class MacroProvider implements DataProvider {
         const single = node.k === 'series' ? M2_BY_CODE.get(node.code) : undefined;
         return {
             ticker,
-            description: single ? `Oferta monetaria M2 · ${single.country} (${single.currency})` : ticker,
+            description: single ? `M2 Money Supply · ${single.country} (${single.currency})` : ticker,
             type: monthly ? 'economic' : 'forex',
             timezone: 'Etc/UTC',
             session: '24x7',
@@ -319,7 +293,15 @@ export class MacroProvider implements DataProvider {
         const grid = gridOf(timeframe);
         const parts = leaves(node);
         const slow = window.setTimeout(
-            () => tell('first-download', 'Descargando datos oficiales de M2 y tipos de cambio. La primera vez puede tardar hasta un minuto; después quedan guardados.', 'info'),
+            () =>
+                tell(
+                    'first-download',
+                    t(
+                        'Downloading official M2 and exchange rate data. First run may take up to a minute; cached afterwards.',
+                        'Descargando datos oficiales de M2 y tipos de cambio. La primera vez puede tardar hasta un minuto; después quedan guardados.',
+                    ),
+                    'info',
+                ),
             2500,
         );
         let series: Point[][];
@@ -341,8 +323,6 @@ export class MacroProvider implements DataProvider {
     }
 
     subscribe(ticker: string, timeframe: string, onBar: (bar: OHLCV) => void): () => void {
-        // Official figures change once a day at most: look again every 15 minutes, which also
-        // starts the new bar when the period rolls over.
         let last: OHLCV | undefined;
         const timer = window.setInterval(() => {
             this.getBars(ticker, timeframe, { limit: 2 })

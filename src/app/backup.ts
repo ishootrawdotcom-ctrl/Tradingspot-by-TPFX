@@ -1,17 +1,14 @@
-// Full JSON backup: the chart workspace document (layouts, charts, drawings, indicators and
-// their parameters, scripts on the charts) plus every app store (library, watchlists, alerts,
-// preferences). JavaScript-mode consents are never exported nor imported: a backup can't make
-// code run without the user's permission on this machine.
 import { registerWidgetAction, type WidgetContext } from '@luxalgo/vela/plugin';
 import { Dialog } from '@luxalgo/vela/ui';
 import { VERSIONS, workspace } from './app';
+import { t } from './i18n';
 import { appKeys, downloadText, pickFile, WORKSPACE_KEY } from './storage';
 import { confirmDialog, h } from './ui';
 
 const NEVER = new Set(['jsConsent']);
 
 export interface BackupFile {
-    app: 'outliners-charts';
+    app: 'tradingspot-by-tpfx';
     kind: 'backup';
     version: 1;
     exportedAt: string;
@@ -31,7 +28,7 @@ export function buildBackup(): BackupFile {
         }
     }
     return {
-        app: 'outliners-charts',
+        app: 'tradingspot-by-tpfx',
         kind: 'backup',
         version: 1,
         exportedAt: new Date().toISOString(),
@@ -42,22 +39,20 @@ export function buildBackup(): BackupFile {
 }
 
 export function exportBackup(): void {
-    downloadText(`outliners-charts-backup-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`, JSON.stringify(buildBackup(), null, 2), 'application/json');
+    downloadText(`tradingspot-backup-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`, JSON.stringify(buildBackup(), null, 2), 'application/json');
 }
 
-/** Checks that `raw` is an Outliners Charts backup. Returns an error message or null. */
 export function validateBackup(raw: unknown): string | null {
     const b = raw as Partial<BackupFile> | null;
-    if (!b || b.app !== 'outliners-charts' || b.kind !== 'backup' || typeof b.data !== 'object' || b.data === null) {
-        return 'El archivo no es una copia de seguridad de Outliners Charts.';
+    if (!b || b.app !== 'tradingspot-by-tpfx' || b.kind !== 'backup' || typeof b.data !== 'object' || b.data === null) {
+        return t('This file is not a Tradingspot by TPFX backup.', 'El archivo no es una copia de seguridad de Tradingspot by TPFX.');
     }
     if (b.workspace !== null && (typeof b.workspace !== 'object' || !Array.isArray((b.workspace as { charts?: unknown }).charts))) {
-        return 'La copia de seguridad no contiene un estado de gráficos válido.';
+        return t('The backup file does not contain a valid chart state.', 'La copia de seguridad no contiene un estado de gráficos válido.');
     }
     return null;
 }
 
-/** Replaces the stored app state with a (validated) backup. Must run before the workspace exists. */
 export function applyBackup(raw: unknown): string | null {
     const error = validateBackup(raw);
     if (error) return error;
@@ -72,23 +67,28 @@ export function applyBackup(raw: unknown): string | null {
     return null;
 }
 
-// Vela saves the live workspace on `beforeunload`, so writing storage and then reloading would
-// be overwritten by the old state. Imports and resets are therefore queued in sessionStorage and
-// applied on the next start, before the workspace is created (see runPendingBootAction in main).
 const PENDING_KEY = 'oc-pending-boot';
 type BootAction = { kind: 'import'; backup: unknown } | { kind: 'reset' };
+
+export function scheduleCloudRestore(backup: unknown): void {
+    try {
+        sessionStorage.setItem(PENDING_KEY, JSON.stringify({ kind: 'import', backup }));
+        location.reload();
+    } catch {
+        /* ignore */
+    }
+}
 
 function scheduleBootAction(action: BootAction, ctx: WidgetContext): void {
     try {
         sessionStorage.setItem(PENDING_KEY, JSON.stringify(action));
     } catch {
-        ctx.toast('No se pudo preparar la operación (¿archivo demasiado grande?).', 'error');
+        ctx.toast(t('Could not prepare operation (file too large?).', 'No se pudo preparar la operación (¿archivo demasiado grande?).'), 'error');
         return;
     }
     location.reload();
 }
 
-/** Runs a queued import/reset. Call before creating the workspace; returns a message to show. */
 export function runPendingBootAction(): { message: string; kind: 'success' | 'error' } | null {
     const raw = sessionStorage.getItem(PENDING_KEY);
     if (!raw) return null;
@@ -98,16 +98,16 @@ export function runPendingBootAction(): { message: string; kind: 'success' | 'er
         if (action.kind === 'reset') {
             for (const key of appKeys()) localStorage.removeItem('oc.' + key);
             localStorage.removeItem(WORKSPACE_KEY);
-            return { message: 'Configuración restablecida.', kind: 'success' };
+            return { message: t('Settings reset.', 'Configuración restablecida.'), kind: 'success' };
         }
         if (action.kind === 'import') {
             const error = applyBackup(action.backup);
-            return error ? { message: error, kind: 'error' } : { message: 'Copia de seguridad importada.', kind: 'success' };
+            return error ? { message: error, kind: 'error' } : { message: t('Backup imported.', 'Copia de seguridad importada.'), kind: 'success' };
         }
     } catch {
         /* fall through */
     }
-    return { message: 'No se pudo aplicar la operación pendiente.', kind: 'error' };
+    return { message: t('Could not apply pending operation.', 'No se pudo aplicar la operación pendiente.'), kind: 'error' };
 }
 
 export async function importBackup(ctx: WidgetContext): Promise<void> {
@@ -117,7 +117,7 @@ export async function importBackup(ctx: WidgetContext): Promise<void> {
     try {
         parsed = JSON.parse(await file.text());
     } catch {
-        ctx.toast('El archivo no es un JSON válido', 'error');
+        ctx.toast(t('File is not valid JSON', 'El archivo no es un JSON válido'), 'error');
         return;
     }
     const error = validateBackup(parsed);
@@ -125,27 +125,51 @@ export async function importBackup(ctx: WidgetContext): Promise<void> {
         ctx.toast(error, 'error');
         return;
     }
-    if (!(await confirmDialog(ctx.host, 'Importar copia de seguridad', 'Se reemplazará la configuración actual (gráficos, dibujos, indicadores, scripts, listas, alertas y preferencias) por la del archivo. La aplicación se recargará.', 'Importar y recargar', true))) return;
+    if (
+        !(await confirmDialog(
+            ctx.host,
+            t('Import backup', 'Importar copia de seguridad'),
+            t(
+                'Current settings (charts, drawings, indicators, scripts, watchlists, alerts and preferences) will be replaced by the file. The app will reload.',
+                'Se reemplazará la configuración actual (gráficos, dibujos, indicadores, scripts, listas, alertas y preferencias) por la del archivo. La aplicación se recargará.',
+            ),
+            t('Import and reload', 'Importar y recargar'),
+            true,
+        ))
+    ) {
+        return;
+    }
     scheduleBootAction({ kind: 'import', backup: parsed }, ctx);
 }
 
 function backupMenu(ctx: WidgetContext): void {
-    const exportBtn = h('button.oc-btn.oc-btn-primary', { type: 'button', text: 'Exportar copia de seguridad (.json)', 'data-testid': 'backup-export' });
-    const importBtn = h('button.oc-btn', { type: 'button', text: 'Importar copia de seguridad…', 'data-testid': 'backup-import' });
-    const resetBtn = h('button.oc-btn.oc-btn-danger', { type: 'button', text: 'Restablecer todo' });
+    const exportBtn = h('button.oc-btn.oc-btn-primary', { type: 'button', text: t('Export backup (.json)', 'Exportar copia de seguridad (.json)'), 'data-testid': 'backup-export' });
+    const importBtn = h('button.oc-btn', { type: 'button', text: t('Import backup...', 'Importar copia de seguridad…'), 'data-testid': 'backup-import' });
+    const resetBtn = h('button.oc-btn.oc-btn-danger', { type: 'button', text: t('Reset all', 'Restablecer todo') });
     const body = h(
         'div.oc-form',
         {},
-        h('p', { text: 'Todo se guarda automáticamente en este navegador (último activo, temporalidad, indicadores y parámetros, dibujos, scripts, listas, alertas, tema y diseños). Usa la copia de seguridad para moverlo a otro equipo o guardarlo aparte.' }),
+        h('p', {
+            text: t(
+                'Everything is auto-saved in this browser (last asset, timeframe, indicators and parameters, drawings, scripts, watchlists, alerts, theme and layouts). Use backup to move it to another device or keep a copy.',
+                'Todo se guarda automáticamente en este navegador (último activo, temporalidad, indicadores y parámetros, dibujos, scripts, listas, alertas, tema y diseños). Usa la copia de seguridad para moverlo a otro equipo o guardarlo aparte.',
+            ),
+        }),
         exportBtn,
         importBtn,
-        h('p.oc-muted', { text: 'Por seguridad, la copia no incluye los permisos de ejecución de código JavaScript: se vuelven a pedir.' }),
+        h('p.oc-muted', { text: t('For security, backups do not include JavaScript execution permissions: they will be asked again.', 'Por seguridad, la copia no incluye los permisos de ejecución de código JavaScript: se vuelven a pedir.') }),
         resetBtn,
     );
-    const dlg: Dialog = new Dialog({ title: 'Copia de seguridad', content: body, host: ctx.host, closeOnBackdrop: true, onOpenChange: (o) => !o && setTimeout(() => dlg.destroy(), 300) });
+    const dlg: Dialog = new Dialog({
+        title: t('Backup & Restore', 'Copia de seguridad'),
+        content: body,
+        host: ctx.host,
+        closeOnBackdrop: true,
+        onOpenChange: (o) => !o && setTimeout(() => dlg.destroy(), 300),
+    });
     exportBtn.onclick = () => {
         exportBackup();
-        ctx.toast('Copia de seguridad exportada', 'success');
+        ctx.toast(t('Backup exported', 'Copia de seguridad exportada'), 'success');
     };
     importBtn.onclick = () => {
         dlg.hide();
@@ -153,7 +177,17 @@ function backupMenu(ctx: WidgetContext): void {
     };
     resetBtn.onclick = async () => {
         dlg.hide();
-        if (!(await confirmDialog(ctx.host, 'Restablecer todo', 'Se borrarán gráficos, dibujos, scripts, listas, alertas y preferencias guardados en este navegador. ¿Continuar?', 'Borrar todo', true))) return;
+        if (
+            !(await confirmDialog(
+                ctx.host,
+                t('Reset all', 'Restablecer todo'),
+                t('Saved charts, drawings, scripts, watchlists, alerts and preferences in this browser will be erased. Continue?', 'Se borrarán gráficos, dibujos, scripts, listas, alertas y preferencias guardados en este navegador. ¿Continuar?'),
+                t('Erase all', 'Borrar todo'),
+                true,
+            ))
+        ) {
+            return;
+        }
         scheduleBootAction({ kind: 'reset' }, ctx);
     };
     dlg.show();
@@ -165,7 +199,7 @@ export function registerBackup(): void {
         target: 'topbar',
         icon: 'oc-backup',
         iconOnly: true,
-        label: 'Copia de seguridad (exportar / importar)',
+        label: t('Backup (export / import)', 'Copia de seguridad (exportar / importar)'),
         run: (ctx) => backupMenu(ctx),
     });
 }

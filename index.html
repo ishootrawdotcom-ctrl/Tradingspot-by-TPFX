@@ -1,30 +1,979 @@
-<!doctype html>
-<html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="color-scheme" content="dark light" />
-        <meta name="theme-color" content="#041111" />
-        <title>Tradingspot by TPFX</title>
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    </head>
-    <body>
-        <div id="app" aria-label="Tradingspot by TPFX"></div>
-        <div id="oc-splash" role="status" aria-live="polite">
-            <div class="oc-splash-inner">
-                <svg class="oc-splash-logo" viewBox="0 0 64 64" width="84" height="84" aria-hidden="true">
-                    <circle cx="32" cy="32" r="24" fill="none" stroke="#FFFFFF" stroke-width="4.5" />
-                    <rect x="20" y="33" width="5.5" height="11" rx="2.5" fill="#25A091" />
-                    <rect x="29.25" y="20" width="5.5" height="24" rx="2.5" fill="#51DFC5" />
-                    <rect x="38.5" y="26" width="5.5" height="18" rx="2.5" fill="#25A091" />
-                </svg>
-                <div class="oc-splash-brand">Tradingspot <span>by TPFX</span></div>
-                <img class="oc-splash-tpfx" src="/brand/tpfx-logo.png" alt="TPFX" />
-                <div class="oc-splash-title">CHARTS</div>
-                <div class="oc-splash-bar" aria-hidden="true"></div>
-                <div class="oc-splash-sub">Connecting to markets...</div>
-            </div>
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tradingspot by TPFX — 100% Free Institutional Charting Platform</title>
+  <meta name="description" content="The 100% Free Institutional Charting Platform powered by Vela (@luxalgo/vela). No subscriptions, no paywalls, zero lag. Built for ICT & Price Action traders." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            onyx: '#0B0E14',
+            navyink: '#131722',
+            mint: '#51DFC5',
+            wolf: '#E6C15A',
+            wolfdark: '#D4AF37',
+            sage: '#84B88A',
+          },
+          animation: {
+            'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'float': 'float 6s ease-in-out infinite',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-6px)' },
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-deep: #0B0E14;
+      --bg-panel: #131722;
+      --accent-mint: #51DFC5;
+      --accent-gold: #E6C15A;
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --glass-bg: rgba(19, 23, 34, 0.65);
+    }
+
+    body {
+      background-color: var(--bg-deep);
+      color: #F3F4F6;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .ambient-bg {
+      background-image:
+        radial-gradient(ellipse 65% 45% at 50% -10%, rgba(81, 223, 197, 0.14), transparent 70%),
+        radial-gradient(ellipse 40% 35% at 85% 25%, rgba(230, 193, 90, 0.06), transparent 65%),
+        radial-gradient(ellipse 45% 40% at 15% 65%, rgba(81, 223, 197, 0.06), transparent 70%);
+    }
+
+    .grid-pattern {
+      background-size: 48px 48px;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    }
+
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+    }
+
+    .glass-card:hover {
+      border-color: rgba(81, 223, 197, 0.28);
+    }
+
+    .mint-glow {
+      box-shadow: 0 0 28px -6px rgba(81, 223, 197, 0.45);
+    }
+
+    .mint-glow:hover {
+      box-shadow: 0 0 36px -4px rgba(81, 223, 197, 0.65);
+    }
+
+    .chart-shell-glow {
+      box-shadow:
+        0 0 0 1px rgba(81, 223, 197, 0.18),
+        0 25px 70px -15px rgba(0, 0, 0, 0.85),
+        0 0 80px -20px rgba(81, 223, 197, 0.18);
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B0E14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232A3B;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #51DFC5;
+    }
+  </style>
+</head>
+<body class="ambient-bg antialiased selection:bg-mint/30 selection:text-white">
+
+  <div class="fixed inset-0 grid-pattern pointer-events-none z-0 opacity-70"></div>
+
+  <!-- 1. STICKY GLASS NAVBAR -->
+  <header class="sticky top-0 z-50 w-full glass-card border-x-0 border-t-0 border-b border-white/[0.08]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <a href="#top" class="flex items-center gap-3 group shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-[#0D111A] border border-white/10 flex items-center justify-center shadow-lg group-hover:border-mint/50 transition-colors">
+          <svg width="26" height="26" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Tradingspot Icon">
+            <circle cx="18" cy="18" r="13.5" stroke="#FFFFFF" stroke-width="3.2"/>
+            <rect x="11.5" y="18.5" width="3.2" height="6.5" rx="1" fill="#51DFC5"/>
+            <rect x="16.4" y="11.5" width="3.2" height="13.5" rx="1" fill="#51DFC5"/>
+            <rect x="21.3" y="15.5" width="3.2" height="9.5" rx="1" fill="#51DFC5"/>
+          </svg>
         </div>
-        <script type="module" src="/src/main.ts"></script>
-    </body>
+        <div class="flex flex-col leading-none">
+          <span class="font-bold text-white tracking-tight text-sm sm:text-base">Tradingspot <span class="text-slate-400 font-medium">by TPFX</span></span>
+          <span class="text-[10px] font-mono text-mint/80 tracking-wider uppercase mt-0.5">Powered by Vela</span>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
+        <a href="#features" class="hover:text-mint transition-colors" data-i18n="navFeatures">Features</a>
+        <a href="#compare" class="hover:text-mint transition-colors" data-i18n="navCompare">Compare</a>
+        <a href="#markets" class="hover:text-mint transition-colors" data-i18n="navMarkets">Markets</a>
+        <a href="#tech" class="hover:text-mint transition-colors" data-i18n="navTech">Tech Stack</a>
+        <a href="#creator" class="hover:text-mint transition-colors" data-i18n="navCreator">Creator</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+        <button id="langToggle" type="button" aria-label="Toggle Language"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-mono font-semibold text-slate-200 transition-all cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-mint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+          <span id="langLabel">EN</span>
+        </button>
+
+        <a href="./charts.html"
+          class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-mint text-onyx font-bold text-xs sm:text-sm hover:bg-[#6ee7d1] transition-all mint-glow"
+          data-i18n="launchBtn">
+          Launch Web App
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="relative z-10">
+
+    <!-- 2. HERO SECTION + INTERACTIVE DUAL-CHART MOCKUP -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-16 lg:pb-24">
+      <div class="text-center max-w-4xl mx-auto">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-mint/25 text-xs font-mono text-slate-200 mb-6">
+          <span class="w-2 h-2 rounded-full bg-mint animate-pulse"></span>
+          <span>v1.0.0</span>
+          <span class="text-slate-600">•</span>
+          <span data-i18n="badgeOpenSource">Open Source</span>
+          <span class="text-slate-600">•</span>
+          <span class="text-mint font-semibold">Powered by Vela</span>
+        </div>
+
+        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.08]" data-i18n="heroTitle">
+          TradingView is expensive.<br class="hidden sm:block" />
+          <span class="text-transparent bg-clip-text bg-gradient-to-r from-mint via-[#79ebd6] to-wolf">Tradingspot is 100% Free.</span>
+        </h1>
+
+        <p class="mt-5 text-base sm:text-lg lg:text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed" data-i18n="heroSub">
+          The 100% Free Institutional Charting Platform — No Subscriptions, No Paywalls, Zero Lag. Built for ICT &amp; Price Action traders.
+        </p>
+
+        <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+          <a href="./charts.html"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-mint text-onyx font-bold text-sm sm:text-base hover:bg-[#6ee7d1] transition-all mint-glow"
+            data-i18n="heroLaunch">
+            Launch Web App →
+          </a>
+          <a href="https://github.com/ishootrawdotcom-ctrl/Tradingspot-by-TPFX" target="_blank" rel="noopener noreferrer"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl glass-card text-white font-semibold text-sm sm:text-base hover:bg-white/[0.08] transition-all"
+            data-i18n="heroGithub">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+            </svg>
+            View on GitHub
+          </a>
+        </div>
+
+        <p class="mt-4 text-xs text-slate-500 font-mono" data-i18n="heroMicro">
+          No credit card • No API keys • Works in Guest Mode or with Google Cloud Sync
+        </p>
+      </div>
+
+      <!-- INTERACTIVE DUAL-CHART TERMINAL MOCKUP -->
+      <div class="mt-12 sm:mt-14 rounded-2xl overflow-hidden chart-shell-glow border border-white/10 bg-[#131722] transition-colors duration-300" id="mockupShell">
+        <div id="mockupToolbar" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#0F131D] border-b border-white/10 text-[11px] font-medium text-slate-300 transition-colors duration-300">
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <div class="flex items-center gap-1.5 pr-2 border-r border-white/10 shrink-0">
+              <svg width="16" height="16" viewBox="0 0 36 36" fill="none">
+                <circle cx="18" cy="18" r="13.5" stroke="#51DFC5" stroke-width="3.5"/>
+                <rect x="11.5" y="18.5" width="3.2" height="6.5" rx="1" fill="#51DFC5"/>
+                <rect x="16.4" y="11.5" width="3.2" height="13.5" rx="1" fill="#51DFC5"/>
+                <rect x="21.3" y="15.5" width="3.2" height="9.5" rx="1" fill="#51DFC5"/>
+              </svg>
+              <span class="font-bold text-white hidden sm:inline" id="mockBrandText">Tradingspot</span>
+            </div>
+
+            <span class="font-mono font-bold text-white px-1.5 py-0.5 rounded bg-white/[0.06] shrink-0" id="mockSymBadge">xyz:XYZ100</span>
+
+            <div class="flex items-center gap-0.5 pl-1 border-l border-white/10 font-mono shrink-0" id="tfGroup">
+              <button class="tf-btn px-1.5 py-0.5 rounded hover:bg-white/10">1m</button>
+              <button class="tf-btn px-1.5 py-0.5 rounded bg-mint/20 text-mint font-bold">5m</button>
+              <button class="tf-btn px-1.5 py-0.5 rounded hover:bg-white/10">15m</button>
+              <button class="tf-btn px-1.5 py-0.5 rounded hover:bg-white/10">1h</button>
+              <button class="tf-btn px-1.5 py-0.5 rounded hover:bg-white/10">4h</button>
+              <button class="tf-btn px-1.5 py-0.5 rounded hover:bg-white/10 hidden sm:inline-block">1D</button>
+              <button class="tf-btn px-1.5 py-0.5 rounded hover:bg-white/10 hidden md:inline-block">1W</button>
+              <button class="tf-btn px-1.5 py-0.5 rounded hover:bg-white/10 hidden md:inline-block">1M</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/[0.04] hover:bg-white/10 cursor-default">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg>
+              Indicators
+            </span>
+            <span class="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/[0.04] cursor-default">
+              <span class="font-mono text-mint">&lt;/&gt;</span> Pine Editor
+            </span>
+            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/[0.04] cursor-default">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              Replay
+            </span>
+
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 font-mono text-[10px]">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Hyperliquid · Live
+            </span>
+
+            <button id="canvasThemeToggle" type="button" title="Toggle Institutional Light / Onyx Dark Canvas"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-mint/15 hover:bg-mint/25 border border-mint/40 text-mint font-mono text-[10px] font-bold transition-all cursor-pointer">
+              <span id="canvasThemeIcon">☀</span>
+              <span id="canvasThemeLabel">Light Canvas</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="relative flex w-full h-[360px] sm:h-[440px] lg:h-[480px] select-none" id="workspaceArea">
+          <div id="drawingBar" class="hidden sm:flex flex-col items-center gap-2.5 py-3 px-1.5 w-10 bg-[#0F131D] border-r border-white/10 text-slate-400 shrink-0 transition-colors duration-300">
+            <svg class="w-4 h-4 text-mint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l7 16 2.5-6.5L20 11 4 4z"/></svg>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="20" x2="20" y2="4"/></svg>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/></svg>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="12" rx="1"/><line x1="4" y1="12" x2="20" y2="12"/></svg>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+            <svg class="w-4 h-4 mt-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 15l6-6 6 6"/></svg>
+          </div>
+
+          <div class="flex-1 grid grid-cols-1 md:grid-cols-12 h-full relative">
+            <div class="md:col-span-8 relative h-full border-b md:border-b-0 md:border-r border-white/10" id="leftChartWrap">
+              <div class="absolute top-2.5 left-3 z-10 flex flex-wrap items-center gap-2 text-[11px] font-mono pointer-events-none">
+                <span class="inline-flex items-center gap-1.5 font-bold" id="leftLegendTitle">
+                  <span class="w-4 h-4 rounded-full bg-mint text-onyx text-[8px] font-black flex items-center justify-center">XY</span>
+                  xyz:XYZ100 · HYPERLIQUID · 5m
+                </span>
+                <span class="text-sage font-semibold">O 27,387.00  H 27,389.00  L 27,312.00  C 27,320.00</span>
+                <span class="w-full text-[10px] opacity-70" id="leftSubLegend">HTF Candles Only (TPFX)</span>
+              </div>
+              <canvas id="canvasLeft" class="w-full h-full block"></canvas>
+              <div class="absolute bottom-2.5 left-3 z-10 pointer-events-none flex items-center gap-1 text-[10px] font-bold tracking-wide opacity-60" id="velaWatermark">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M3 4l7.5 16L13 15l-4.5-11H3zm18 0h-5.5L13 10l2.5 5L21 4z"/>
+                </svg>
+                <span>Vela</span>
+              </div>
+            </div>
+
+            <div class="hidden md:block md:col-span-4 relative h-full" id="rightChartWrap">
+              <div class="absolute top-2.5 left-3 z-10 flex items-center gap-1.5 text-[11px] font-mono font-bold pointer-events-none" id="rightLegendTitle">
+                <span class="w-4 h-4 rounded-full bg-pink-400/90 text-onyx text-[8px] font-black flex items-center justify-center">SP</span>
+                xyz:SP500 · 5m
+              </div>
+              <canvas id="canvasRight" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MARKET DATA FEEDS -->
+    <section id="markets" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 border-t border-white/[0.06]">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+          <span class="text-xs font-mono font-bold text-mint uppercase tracking-widest" data-i18n="marketsEyebrow">Zero API Keys Required</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1" data-i18n="marketsTitle">Live Institutional Market Data Feeds</h2>
+        </div>
+        <p class="text-sm text-slate-400 max-w-md" data-i18n="marketsDesc">
+          Direct WebSocket and public institutional feeds for indices, commodities, forex, crypto, and global macroeconomics.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="glass-card rounded-xl p-4 transition-all">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-xs font-bold text-mint">xyz:XYZ100</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">24/7 LIVE</span>
+          </div>
+          <div class="text-white font-bold text-sm">Nasdaq 100 Perpetual</div>
+          <div class="text-xs text-slate-400 mt-1">Hyperliquid HIP-3 Feed</div>
+        </div>
+
+        <div class="glass-card rounded-xl p-4 transition-all">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-xs font-bold text-mint">xyz:SP500</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">24/7 LIVE</span>
+          </div>
+          <div class="text-white font-bold text-sm">S&amp;P 500 Perpetual</div>
+          <div class="text-xs text-slate-400 mt-1">Hyperliquid HIP-3 Feed</div>
+        </div>
+
+        <div class="glass-card rounded-xl p-4 transition-all">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-xs font-bold text-wolf">xyz:GOLD / SILVER</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">LIVE</span>
+          </div>
+          <div class="text-white font-bold text-sm">Precious Metals</div>
+          <div class="text-xs text-slate-400 mt-1">Hyperliquid HIP-3 Feed</div>
+        </div>
+
+        <div class="glass-card rounded-xl p-4 transition-all">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-xs font-bold text-wolf">DXY · xyz:CL</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">LIVE</span>
+          </div>
+          <div class="text-white font-bold text-sm">US Dollar &amp; WTI Crude</div>
+          <div class="text-xs text-slate-400 mt-1">Hyperliquid HIP-3 Feed</div>
+        </div>
+
+        <div class="glass-card rounded-xl p-4 transition-all">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-xs font-bold text-sky-400">EUR/USD · FX</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">SPOT</span>
+          </div>
+          <div class="text-white font-bold text-sm">Forex Majors &amp; Crosses</div>
+          <div class="text-xs text-slate-400 mt-1">Official Central Bank &amp; HIP-3 Feeds</div>
+        </div>
+
+        <div class="glass-card rounded-xl p-4 transition-all">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-xs font-bold text-orange-400">BTC · ETH · SOL</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">WS</span>
+          </div>
+          <div class="text-white font-bold text-sm">Crypto Spot &amp; Perps</div>
+          <div class="text-xs text-slate-400 mt-1">Binance &amp; Coinbase (20k bars)</div>
+        </div>
+
+        <div class="glass-card rounded-xl p-4 transition-all">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-xs font-bold text-purple-400">NVDA · AAPL · TSLA</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">24/7</span>
+          </div>
+          <div class="text-white font-bold text-sm">US Mega-Cap Stocks</div>
+          <div class="text-xs text-slate-400 mt-1">MSTR, AAPL, NVDA &amp; more via Hyperliquid</div>
+        </div>
+
+        <div class="glass-card rounded-xl p-4 transition-all">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-xs font-bold text-emerald-400">M2 · FX · MACRO</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-slate-300 border border-white/10">MACRO</span>
+          </div>
+          <div class="text-white font-bold text-sm">Global Macro &amp; M2 Supply</div>
+          <div class="text-xs text-slate-400 mt-1">FRED, ECB, BoJ, BoE, BoC</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. COMPARISON MATRIX -->
+    <section id="compare" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <span class="text-xs font-mono font-bold text-wolf uppercase tracking-widest" data-i18n="cmpEyebrow">Stop Paying Monthly</span>
+        <h2 class="text-3xl sm:text-4xl font-black text-white mt-2" data-i18n="cmpTitle">TradingView vs Tradingspot by TPFX</h2>
+        <p class="text-slate-400 mt-3 text-sm sm:text-base" data-i18n="cmpSub">
+          Everything you need for ICT, SMC, and Price Action analysis—without locked features or credit card paywalls.
+        </p>
+      </div>
+
+      <div class="glass-card rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[600px]">
+            <thead>
+              <tr class="border-b border-white/10 bg-white/[0.02]">
+                <th class="py-5 px-6 text-xs font-mono uppercase tracking-wider text-slate-400 w-1/3" data-i18n="cmpColFeature">Feature</th>
+                <th class="py-5 px-6 w-1/3">
+                  <div class="text-slate-300 font-bold text-base">TradingView Paid</div>
+                  <div class="text-xs font-mono text-rose-400 mt-0.5">$16.95 – $239.95 / mo</div>
+                </th>
+                <th class="py-5 px-6 w-1/3 bg-mint/[0.06] border-l border-mint/20">
+                  <div class="flex items-center gap-2">
+                    <span class="text-white font-bold text-base">Tradingspot by TPFX</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-mint text-onyx font-extrabold">FREE</span>
+                  </div>
+                  <div class="text-xs font-mono text-mint mt-0.5">$0 / mo Forever</div>
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/[0.06] text-sm">
+              <tr>
+                <td class="py-4 px-6 font-semibold text-white">Monthly Cost</td>
+                <td class="py-4 px-6 text-rose-300/90 font-mono">$16.95 – $67.95+/mo (up to $239.95)</td>
+                <td class="py-4 px-6 bg-mint/[0.04] border-l border-mint/20 font-mono font-bold text-mint">$0 / month — Forever</td>
+              </tr>
+              <tr>
+                <td class="py-4 px-6 font-semibold text-white">Multi-Chart Layouts</td>
+                <td class="py-4 px-6 text-slate-400">Paywalled (2 to 16 charts require upgrade)</td>
+                <td class="py-4 px-6 bg-mint/[0.04] border-l border-mint/20 text-white font-medium">✓ Free &amp; Timeframe Synchronized</td>
+              </tr>
+              <tr>
+                <td class="py-4 px-6 font-semibold text-white">Bar Replay Simulator</td>
+                <td class="py-4 px-6 text-slate-400">Restricted to Daily+ on free plan</td>
+                <td class="py-4 px-6 bg-mint/[0.04] border-l border-mint/20 text-white font-medium">✓ 100% Free, Zero Lookahead Bias</td>
+              </tr>
+              <tr>
+                <td class="py-4 px-6 font-semibold text-white">Pine Script v5 &amp; v6</td>
+                <td class="py-4 px-6 text-slate-400">Strict indicator limits per chart</td>
+                <td class="py-4 px-6 bg-mint/[0.04] border-l border-mint/20 text-white font-medium">✓ Unrestricted + “Adapt with AI”</td>
+              </tr>
+              <tr>
+                <td class="py-4 px-6 font-semibold text-white">Live Data Feeds</td>
+                <td class="py-4 px-6 text-slate-400">Delayed or paid exchange add-ons</td>
+                <td class="py-4 px-6 bg-mint/[0.04] border-l border-mint/20 text-white font-medium">✓ Binance, Coinbase, Hyperliquid</td>
+              </tr>
+              <tr>
+                <td class="py-4 px-6 font-semibold text-white">Cloud Sync &amp; Mobile</td>
+                <td class="py-4 px-6 text-slate-400">Limited layouts / ads on mobile</td>
+                <td class="py-4 px-6 bg-mint/[0.04] border-l border-mint/20 text-white font-medium">✓ Free Google / Firebase Cloud Sync</td>
+              </tr>
+              <tr>
+                <td class="py-4 px-6 font-semibold text-white">Credit Card Required</td>
+                <td class="py-4 px-6 text-rose-300/90">Yes (for trials &amp; plans)</td>
+                <td class="py-4 px-6 bg-mint/[0.04] border-l border-mint/20 text-mint font-bold">Never (Instant Guest Mode)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. CORE FEATURES BENTO GRID -->
+    <section id="features" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-white/[0.06]">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <span class="text-xs font-mono font-bold text-mint uppercase tracking-widest" data-i18n="featEyebrow">Built for Serious Traders</span>
+        <h2 class="text-3xl sm:text-4xl font-black text-white mt-2" data-i18n="featTitle">Institutional Features, Zero Bloat</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass-card rounded-2xl p-5 transition-all">
+          <div class="w-10 h-10 rounded-xl bg-sage/15 border border-sage/30 flex items-center justify-center mb-4">
+            <div class="flex items-center gap-1">
+              <span class="w-2 h-5 rounded-sm bg-sage border border-black"></span>
+              <span class="w-2 h-4 rounded-sm bg-black border border-white/40"></span>
+            </div>
+          </div>
+          <h3 class="text-white font-bold text-base">ICT Candle Palette</h3>
+          <p class="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed">
+            Signature pastel sage bullish (<span class="font-mono text-sage">#84B88A</span>) and pitch-black bearish (<span class="font-mono text-slate-300">#000000</span>) candles with razor-sharp wicks.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 transition-all">
+          <div class="w-10 h-10 rounded-xl bg-mint/15 border border-mint/30 flex items-center justify-center text-mint font-mono font-bold text-sm mb-4">
+            &lt;/&gt;
+          </div>
+          <h3 class="text-white font-bold text-base">Pine Script v5/v6 + AI</h3>
+          <p class="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed">
+            Run TradingView scripts natively via Web Workers. One-click <strong class="text-white">“Adapt with AI”</strong> extracts errors into a ready-to-paste prompt.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 transition-all">
+          <div class="w-10 h-10 rounded-xl bg-wolf/15 border border-wolf/30 flex items-center justify-center text-wolf mb-4">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </div>
+          <h3 class="text-white font-bold text-base">Bar Replay Simulator</h3>
+          <p class="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed">
+            Backtest price action candle-by-candle on any timeframe with zero lookahead bias.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 transition-all">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 mb-4">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="8" height="16" rx="1"/><rect x="13" y="4" width="8" height="16" rx="1"/></svg>
+          </div>
+          <h3 class="text-white font-bold text-base">Multi-Chart Layouts</h3>
+          <p class="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed">
+            Split screen side-by-side (e.g., Nasdaq 100 &amp; S&amp;P 500) with synchronized timeframes and drawings.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 transition-all">
+          <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </div>
+          <h3 class="text-white font-bold text-base">Real-Time Price Alerts</h3>
+          <p class="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed">
+            Browser-level push notifications for key liquidity levels, price hits, and indicator signals.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 transition-all">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+          </div>
+          <h3 class="text-white font-bold text-base">Firebase Cloud Sync</h3>
+          <p class="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed">
+            1-click Google Sign-In saves your drawings, watchlists, and layouts across Mac, PC, iPhone &amp; iPad.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 transition-all">
+          <div class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400 mb-4">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          </div>
+          <h3 class="text-white font-bold text-base">108+ Native Indicators</h3>
+          <p class="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed">
+            Full technical indicator library with search, favorites, strategy tester and progressive 20k bar history.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 transition-all">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-4">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          </div>
+          <h3 class="text-white font-bold text-base">Bilingual Terminal</h3>
+          <p class="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed">
+            Instant switch between English and Spanish across the entire trading workspace.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. ENGINEERING ARCHITECTURE -->
+    <section id="tech" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div class="glass-card rounded-3xl p-6 sm:p-10 border border-white/10">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-10">
+          <div>
+            <span class="text-xs font-mono font-bold text-mint uppercase tracking-widest">Engineering Architecture</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Pure Client-Side Performance. Zero React/Vue Overhead.</h2>
+          </div>
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 font-mono text-xs text-slate-300 shrink-0">
+            <span class="text-mint">60 FPS</span> GPU Canvas · Sub-second startup
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 font-mono">
+          <div class="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
+            <div class="text-mint text-xs font-bold mb-1">TypeScript + Vite 8</div>
+            <div class="text-xs text-slate-400 font-sans leading-relaxed">Pure client-side runtime without heavy UI frameworks for instant load times.</div>
+          </div>
+          <div class="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
+            <div class="text-mint text-xs font-bold mb-1">@luxalgo/vela v0.11.3</div>
+            <div class="text-xs text-slate-400 font-sans leading-relaxed">GPU-accelerated VelaWorkspace with multi-chart sync &amp; drawing managers.</div>
+          </div>
+          <div class="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
+            <div class="text-mint text-xs font-bold mb-1">pinets v0.13.1 + Web Workers</div>
+            <div class="text-xs text-slate-400 font-sans leading-relaxed">Off-main-thread Pine Script v5/v6 compilation with zero UI freezing.</div>
+          </div>
+          <div class="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
+            <div class="text-wolf text-xs font-bold mb-1">Monaco Editor</div>
+            <div class="text-xs text-slate-400 font-sans leading-relaxed">The VS Code engine embedded with Pine Script syntax highlighting &amp; autocomplete.</div>
+          </div>
+          <div class="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
+            <div class="text-wolf text-xs font-bold mb-1">Firebase Auth &amp; Firestore</div>
+            <div class="text-xs text-slate-400 font-sans leading-relaxed">Real-time cloud persistence storing drawings, indicators &amp; layouts per user.</div>
+          </div>
+          <div class="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
+            <div class="text-wolf text-xs font-bold mb-1">AGPL-3.0 Open Source</div>
+            <div class="text-xs text-slate-400 font-sans leading-relaxed">100% transparent codebase hosted on GitHub.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. ABOUT THE CREATOR -->
+    <section id="creator" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <div class="glass-card rounded-3xl p-6 sm:p-10 border border-wolf/25 relative overflow-hidden">
+        <div class="absolute -right-20 -top-20 w-64 h-64 rounded-full bg-wolf/10 blur-3xl pointer-events-none"></div>
+        <div class="relative flex flex-col md:flex-row items-center md:items-start gap-7">
+          <div class="w-24 h-24 rounded-2xl bg-[#0B0E14] border border-wolf/40 flex items-center justify-center shrink-0 p-3 shadow-[0_0_30px_-8px_rgba(230,193,90,0.45)]">
+            <img src="/brand/tpfx-logo.png" alt="Team Profits FX" class="w-full h-full object-contain" />
+          </div>
+
+          <div class="text-center md:text-left">
+            <span class="text-xs font-mono font-bold text-wolf uppercase tracking-widest">About the Creator</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">Eduardo Rincón</h2>
+            <p class="text-sm font-medium text-mint mt-0.5">Trader &amp; Founder of Team Profits FX (TPFX)</p>
+            <p class="text-sm sm:text-base text-slate-300 mt-4 leading-relaxed">
+              “TradingView became increasingly expensive for basic features like multi-charts, bar replay, and indicators. I built <strong class="text-white">Tradingspot by TPFX</strong> so retail and institutional traders everywhere can analyze Nasdaq, Forex, Commodities, and Crypto with zero paywalls, zero lag, and full open-source transparency.”
+            </p>
+            <div class="mt-6 flex flex-wrap items-center justify-center md:justify-start gap-3">
+              <a href="https://www.teamprofitsfx.com" target="_blank" rel="noopener noreferrer"
+                class="px-5 py-2.5 rounded-xl bg-wolf text-onyx font-bold text-xs sm:text-sm hover:bg-[#f0d178] transition-all">
+                Visit Team Profits FX ↗
+              </a>
+              <a href="https://t.me/+dJBq3jsXzpI4Mjkx" target="_blank" rel="noopener noreferrer"
+                class="px-5 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-white font-semibold text-xs sm:text-sm transition-all">
+                Join Free Telegram
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. COMMUNITY CTA -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <div class="rounded-3xl bg-gradient-to-br from-mint/15 via-[#131722] to-wolf/10 border border-mint/25 p-8 sm:p-12 text-center">
+        <h2 class="text-3xl sm:text-4xl font-black text-white">Stop Renting Your Charts.</h2>
+        <p class="text-slate-300 mt-3 max-w-xl mx-auto text-sm sm:text-base">
+          Launch Tradingspot instantly in your browser, join our free trading community on Telegram, or star the repository on GitHub.
+        </p>
+        <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+          <a href="./charts.html"
+            class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-mint text-onyx font-bold text-sm sm:text-base hover:bg-[#6ee7d1] transition-all mint-glow">
+            Launch Web App →
+          </a>
+          <a href="https://t.me/+dJBq3jsXzpI4Mjkx" target="_blank" rel="noopener noreferrer"
+            class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-[#229ED9]/20 hover:bg-[#229ED9]/30 border border-[#229ED9]/40 text-sky-300 font-semibold text-sm sm:text-base transition-all">
+            Join Free Telegram
+          </a>
+          <a href="https://github.com/ishootrawdotcom-ctrl/Tradingspot-by-TPFX" target="_blank" rel="noopener noreferrer"
+            class="w-full sm:w-auto px-7 py-3.5 rounded-xl glass-card text-white font-semibold text-sm sm:text-base hover:bg-white/[0.1] transition-all">
+            Star on GitHub
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-white/[0.08] py-10 mt-8 relative z-10 bg-[#080A0F]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-slate-400">
+      <div class="flex items-center gap-2.5">
+        <svg width="20" height="20" viewBox="0 0 36 36" fill="none">
+          <circle cx="18" cy="18" r="13.5" stroke="#FFFFFF" stroke-width="3.2"/>
+          <rect x="11.5" y="18.5" width="3.2" height="6.5" rx="1" fill="#51DFC5"/>
+          <rect x="16.4" y="11.5" width="3.2" height="13.5" rx="1" fill="#51DFC5"/>
+          <rect x="21.3" y="15.5" width="3.2" height="9.5" rx="1" fill="#51DFC5"/>
+        </svg>
+        <span class="font-semibold text-slate-200">Tradingspot by TPFX</span>
+        <span class="text-slate-600">•</span>
+        <span>v1.0.0 Free &amp; Open Source</span>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-5">
+        <a href="./charts.html" class="hover:text-mint transition-colors">Web App</a>
+        <a href="https://github.com/ishootrawdotcom-ctrl/Tradingspot-by-TPFX" target="_blank" rel="noopener noreferrer" class="hover:text-mint transition-colors">GitHub</a>
+        <a href="https://t.me/+dJBq3jsXzpI4Mjkx" target="_blank" rel="noopener noreferrer" class="hover:text-mint transition-colors">Telegram</a>
+        <a href="https://www.teamprofitsfx.com" target="_blank" rel="noopener noreferrer" class="hover:text-wolf transition-colors">Team Profits FX</a>
+      </div>
+
+      <div class="text-center md:text-right font-mono text-[11px] text-slate-500">
+        Powered by Vela (@luxalgo/vela) • Not financial advice
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const translations = {
+        en: {
+          navFeatures: 'Features',
+          navCompare: 'Compare',
+          navMarkets: 'Markets',
+          navTech: 'Tech Stack',
+          navCreator: 'Creator',
+          launchBtn: 'Launch Web App',
+          badgeOpenSource: 'Open Source',
+          heroTitle: 'TradingView is expensive.<br class="hidden sm:block" /><span class="text-transparent bg-clip-text bg-gradient-to-r from-mint via-[#79ebd6] to-wolf">Tradingspot is 100% Free.</span>',
+          heroSub: 'The 100% Free Institutional Charting Platform — No Subscriptions, No Paywalls, Zero Lag. Built for ICT & Price Action traders.',
+          heroLaunch: 'Launch Web App →',
+          heroGithub: 'View on GitHub',
+          heroMicro: 'No credit card • No API keys • Works in Guest Mode or with Google Cloud Sync',
+          marketsEyebrow: 'Zero API Keys Required',
+          marketsTitle: 'Live Institutional Market Data Feeds',
+          marketsDesc: 'Direct WebSocket and public institutional feeds for indices, commodities, forex, crypto, and global macroeconomics.',
+          cmpEyebrow: 'Stop Paying Monthly',
+          cmpTitle: 'TradingView vs Tradingspot by TPFX',
+          cmpSub: 'Everything you need for ICT, SMC, and Price Action analysis—without locked features or credit card paywalls.',
+          cmpColFeature: 'Feature',
+          featEyebrow: 'Built for Serious Traders',
+          featTitle: 'Institutional Features, Zero Bloat',
+        },
+        es: {
+          navFeatures: 'Funciones',
+          navCompare: 'Comparar',
+          navMarkets: 'Mercados',
+          navTech: 'Tecnología',
+          navCreator: 'Creador',
+          launchBtn: 'Abrir Plataforma',
+          badgeOpenSource: 'Código Abierto',
+          heroTitle: 'TradingView es caro.<br class="hidden sm:block" /><span class="text-transparent bg-clip-text bg-gradient-to-r from-mint via-[#79ebd6] to-wolf">Tradingspot es 100% Gratis.</span>',
+          heroSub: 'La plataforma institucional 100% gratuita — Sin suscripciones, sin muros de pago y cero lag. Creada para traders de ICT y Price Action.',
+          heroLaunch: 'Abrir Web App →',
+          heroGithub: 'Ver en GitHub',
+          heroMicro: 'Sin tarjeta de crédito • Sin API keys • Modo Invitado o Sync en la Nube',
+          marketsEyebrow: 'Sin API Keys Requeridas',
+          marketsTitle: 'Datos de Mercado Institucionales en Vivo',
+          marketsDesc: 'Conexiones WebSocket y feeds públicos para índices, materias primas, forex, cripto y macroeconomía global.',
+          cmpEyebrow: 'Deja de Pagar Mensualidades',
+          cmpTitle: 'TradingView vs Tradingspot by TPFX',
+          cmpSub: 'Todo lo que necesitas para análisis ICT, SMC y Price Action sin funciones bloqueadas ni muros de pago.',
+          cmpColFeature: 'Característica',
+          featEyebrow: 'Hecho para Traders Serios',
+          featTitle: 'Funciones Institucionales, Cero Bloat',
+        }
+      };
+
+      let currentLang = 'en';
+      const langToggle = document.getElementById('langToggle');
+      const langLabel = document.getElementById('langLabel');
+
+      langToggle.addEventListener('click', () => {
+        currentLang = currentLang === 'en' ? 'es' : 'en';
+        langLabel.textContent = currentLang.toUpperCase();
+        document.documentElement.lang = currentLang;
+        const dict = translations[currentLang];
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (dict[key]) el.innerHTML = dict[key];
+        });
+      });
+
+      document.querySelectorAll('.tf-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tf-btn').forEach((b) => {
+            b.classList.remove('bg-mint/20', 'text-mint', 'font-bold');
+          });
+          btn.classList.add('bg-mint/20', 'text-mint', 'font-bold');
+        });
+      });
+
+      let isLightCanvas = false;
+
+      function generateCandles(count, start, drift, vol, seed) {
+        const data = [];
+        let s = seed;
+        const rand = () => {
+          s = (s * 16807) % 2147483647;
+          return (s - 1) / 2147483646;
+        };
+        let price = start;
+        for (let i = 0; i < count; i++) {
+          const wave = Math.sin(i * 0.22) * (vol * 0.7) + (i > count * 0.52 && i < count * 0.68 ? vol * 0.65 : 0);
+          const open = price;
+          const delta = (rand() - 0.48) * vol * 2.1 + drift + wave * 0.18;
+          const close = open + delta;
+          const high = Math.max(open, close) + rand() * vol * 0.9;
+          const low = Math.min(open, close) - rand() * vol * 0.9;
+          data.push({ open, high, low, close });
+          price = close;
+        }
+        return data;
+      }
+
+      const leftCandles = generateCandles(58, 27460, -0.4, 24, 1042);
+      const rightCandles = generateCandles(38, 6085, 0.2, 7.5, 4491);
+
+      function drawChart(canvasId, candles, options) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(rect.height * dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const w = rect.width;
+        const h = rect.height;
+        const padRight = 56;
+        const padTop = 44;
+        const padBottom = 26;
+        const plotW = w - padRight;
+        const plotH = h - padTop - padBottom;
+
+        ctx.fillStyle = isLightCanvas ? '#E3E7ED' : '#081214';
+        ctx.fillRect(0, 0, w, h);
+
+        let minP = Infinity;
+        let maxP = -Infinity;
+        for (const c of candles) {
+          if (c.low < minP) minP = c.low;
+          if (c.high > maxP) maxP = c.high;
+        }
+        const range = (maxP - minP) || 1;
+        minP -= range * 0.08;
+        maxP += range * 0.08;
+        const toY = (p) => padTop + ((maxP - p) / (maxP - minP)) * plotH;
+
+        ctx.strokeStyle = isLightCanvas ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.05)';
+        ctx.lineWidth = 1;
+        const gridRows = 5;
+        ctx.font = '10px JetBrains Mono, monospace';
+        ctx.fillStyle = isLightCanvas ? '#4B5563' : '#64748B';
+        ctx.textAlign = 'left';
+        for (let r = 0; r <= gridRows; r++) {
+          const y = padTop + (plotH / gridRows) * r;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(plotW, y);
+          ctx.stroke();
+
+          const priceVal = maxP - ((maxP - minP) / gridRows) * r;
+          ctx.fillText(priceVal.toFixed(2), plotW + 6, y + 3);
+        }
+
+        if (options.showRR) {
+          const entryIdx = 29;
+          const exitIdx = 41;
+          const step = plotW / (candles.length + 10);
+          const x1 = entryIdx * step;
+          const x2 = exitIdx * step;
+          const midP = candles[entryIdx].close;
+          const tpY = toY(midP + range * 0.34);
+          const enY = toY(midP);
+          const slY = toY(midP - range * 0.14);
+
+          ctx.fillStyle = isLightCanvas ? 'rgba(81, 223, 197, 0.25)' : 'rgba(46, 204, 113, 0.22)';
+          ctx.fillRect(x1, tpY, x2 - x1, enY - tpY);
+          ctx.fillStyle = isLightCanvas ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.22)';
+          ctx.fillRect(x1, enY, x2 - x1, slY - enY);
+          ctx.strokeStyle = isLightCanvas ? 'rgba(15, 23, 42, 0.55)' : 'rgba(255, 255, 255, 0.45)';
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(x1, enY);
+          ctx.lineTo(x2, tpY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        const extraSpace = options.showHTF ? 10 : 1;
+        const step = plotW / (candles.length + extraSpace);
+        const bodyW = Math.max(2.5, step * 0.62);
+
+        candles.forEach((c, i) => {
+          const x = i * step + step * 0.5;
+          const isBull = c.close >= c.open;
+          const yHigh = toY(c.high);
+          const yLow = toY(c.low);
+          const yOpen = toY(c.open);
+          const yClose = toY(c.close);
+
+          ctx.strokeStyle = isLightCanvas ? '#111827' : (isBull ? '#51DFC5' : '#64748B');
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, yHigh);
+          ctx.lineTo(x, yLow);
+          ctx.stroke();
+
+          const top = Math.min(yOpen, yClose);
+          const bh = Math.max(1.5, Math.abs(yClose - yOpen));
+          if (isLightCanvas) {
+            ctx.fillStyle = isBull ? '#84B88A' : '#000000';
+            ctx.strokeStyle = '#000000';
+          } else {
+            ctx.fillStyle = isBull ? '#84B88A' : '#1E293B';
+            ctx.strokeStyle = isBull ? '#84B88A' : '#475569';
+          }
+          ctx.lineWidth = 0.8;
+          ctx.fillRect(x - bodyW / 2, top, bodyW, bh);
+          ctx.strokeRect(x - bodyW / 2, top, bodyW, bh);
+        });
+
+        if (options.showHTF) {
+          const baseX = (candles.length + 2.5) * step;
+          ctx.font = 'bold 10px JetBrains Mono, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = isLightCanvas ? '#111827' : '#94A3B8';
+
+          const h1x = baseX;
+          ctx.fillText('1H', h1x, padTop + 18);
+          ctx.strokeStyle = isLightCanvas ? '#111827' : '#64748B';
+          ctx.beginPath();
+          ctx.moveTo(h1x, padTop + 26);
+          ctx.lineTo(h1x, padTop + 140);
+          ctx.stroke();
+          ctx.fillStyle = isLightCanvas ? '#000000' : '#334155';
+          ctx.fillRect(h1x - 7, padTop + 55, 14, 52);
+
+          const h4x = baseX + step * 4.2;
+          ctx.fillStyle = isLightCanvas ? '#111827' : '#94A3B8';
+          ctx.fillText('4H', h4x, padTop + 8);
+          ctx.beginPath();
+          ctx.moveTo(h4x, padTop + 16);
+          ctx.lineTo(h4x, padTop + 150);
+          ctx.stroke();
+          ctx.fillStyle = '#84B88A';
+          ctx.strokeStyle = '#000000';
+          ctx.fillRect(h4x - 7, padTop + 42, 14, 72);
+          ctx.strokeRect(h4x - 7, padTop + 42, 14, 72);
+        }
+
+        const lastP = candles[candles.length - 1].close;
+        const lastY = toY(lastP);
+        ctx.strokeStyle = '#51DFC5';
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(0, lastY);
+        ctx.lineTo(plotW, lastY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = isLightCanvas ? '#84B88A' : '#51DFC5';
+        ctx.fillRect(plotW + 2, lastY - 9, padRight - 4, 18);
+        ctx.fillStyle = '#0B0E14';
+        ctx.font = 'bold 9.5px JetBrains Mono, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(lastP.toFixed(1), plotW + 5, lastY + 3);
+      }
+
+      function renderAllCharts() {
+        drawChart('canvasLeft', leftCandles, { showRR: true, showHTF: true });
+        drawChart('canvasRight', rightCandles, { showRR: false, showHTF: false });
+      }
+
+      const themeBtn = document.getElementById('canvasThemeToggle');
+      const themeIcon = document.getElementById('canvasThemeIcon');
+      const themeLabel = document.getElementById('canvasThemeLabel');
+      const leftLegend = document.getElementById('leftLegendTitle');
+      const leftSub = document.getElementById('leftSubLegend');
+      const rightLegend = document.getElementById('rightLegendTitle');
+      const velaMark = document.getElementById('velaWatermark');
+
+      themeBtn.addEventListener('click', () => {
+        isLightCanvas = !isLightCanvas;
+        themeIcon.textContent = isLightCanvas ? '☾' : '☀';
+        themeLabel.textContent = isLightCanvas ? 'Dark Canvas' : 'Light Canvas';
+
+        if (isLightCanvas) {
+          leftLegend.classList.add('text-slate-900');
+          leftSub.classList.add('text-slate-700');
+          rightLegend.classList.add('text-slate-900');
+          velaMark.classList.add('text-slate-900');
+        } else {
+          leftLegend.classList.remove('text-slate-900');
+          leftSub.classList.remove('text-slate-700');
+          rightLegend.classList.remove('text-slate-900');
+          velaMark.classList.remove('text-slate-900');
+        }
+        renderAllCharts();
+      });
+
+      window.addEventListener('load', renderAllCharts);
+      window.addEventListener('resize', renderAllCharts);
+    })();
+  </script>
+</body>
 </html>

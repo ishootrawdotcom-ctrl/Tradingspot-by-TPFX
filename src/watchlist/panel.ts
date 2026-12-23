@@ -1,5 +1,5 @@
-// Watchlist side panel: lists, favorites, sorting, live price and 24 h change, click to chart.
 import { registerSidePanel, type WidgetContext } from '@luxalgo/vela/plugin';
+import { dateLocale, t } from '../app/i18n';
 import { btn, confirmDialog, h, icon, promptDialog } from '../app/ui';
 import { demand, normalizeSymbol, parseSymbol, quoteChanged, quotes, sourceChanged, sourceStates, type Quote } from '../market/feed';
 import * as store from '../watchlist/store';
@@ -9,7 +9,7 @@ const STALE_MS = 90_000;
 export function formatPrice(p: number): string {
     const abs = Math.abs(p);
     const digits = abs >= 1000 ? 2 : abs >= 1 ? 4 : abs >= 0.01 ? 6 : 8;
-    return p.toLocaleString('es', { minimumFractionDigits: abs >= 1000 ? 2 : Math.min(2, digits), maximumFractionDigits: digits });
+    return p.toLocaleString(dateLocale(), { minimumFractionDigits: abs >= 1000 ? 2 : Math.min(2, digits), maximumFractionDigits: digits });
 }
 
 export function symbolParts(symbol: string): { name: string; venue: string } {
@@ -46,14 +46,13 @@ function symbolIndex(ctx: WidgetContext): Suggestion[] {
 }
 
 export function registerWatchlistPanel(): void {
-    // Keep the feed subscribed to every list from the start (alerts may also rely on it).
     const sync = (): void => demand('watchlist', store.allSymbols());
     store.watchChanged.on(sync);
     sync();
 
     registerSidePanel({
         id: 'oc.watchlist',
-        title: 'Lista de seguimiento',
+        title: t('Watchlist', 'Lista de seguimiento'),
         icon: 'oc-watchlist',
         order: 10,
         width: 320,
@@ -62,14 +61,21 @@ export function registerWatchlistPanel(): void {
         maxWidth: 560,
         mount(ctx, body, header) {
             body.classList.add('oc-panel', 'oc-watch');
-            const listSel = h('select.oc-select.oc-panel-head-select', { 'aria-label': 'Lista', 'data-testid': 'watch-list-select' });
+            const listSel = h('select.oc-select.oc-panel-head-select', { 'aria-label': t('List', 'Lista'), 'data-testid': 'watch-list-select' });
             listSel.addEventListener('change', () => store.setActive(listSel.value));
             header.slot.append(listSel);
 
-            const addInput = h('input.oc-input', { type: 'search', placeholder: 'Agregar símbolo (BTC, ETH, GOLD…)', 'aria-label': 'Agregar símbolo', 'data-testid': 'watch-add' });
+            const addInput = h('input.oc-input', { type: 'search', placeholder: t('Add symbol (BTC, ETH, GOLD...)', 'Agregar símbolo (BTC, ETH, GOLD…)'), 'aria-label': t('Add symbol', 'Agregar símbolo'), 'data-testid': 'watch-add' });
             const suggest = h('div.oc-suggest', { role: 'listbox' });
-            const sortSel = h('select.oc-select', { 'aria-label': 'Ordenar' });
-            for (const [v, t] of [['manual', 'Orden manual'], ['name', 'Nombre'], ['change', '% cambio'], ['price', 'Precio']] as const) sortSel.append(h('option', { value: v, text: t }));
+            const sortSel = h('select.oc-select', { 'aria-label': t('Sort', 'Ordenar') });
+            for (const [v, lbl] of [
+                ['manual', t('Manual order', 'Orden manual')],
+                ['name', t('Name', 'Nombre')],
+                ['change', t('% Change', '% cambio')],
+                ['price', t('Price', 'Precio')],
+            ] as const) {
+                sortSel.append(h('option', { value: v, text: lbl }));
+            }
             sortSel.addEventListener('change', () => store.setSort(sortSel.value as store.SortMode));
 
             const tools = h(
@@ -80,21 +86,32 @@ export function registerWatchlistPanel(): void {
                     'div.oc-row',
                     {},
                     sortSel,
-                    btn('Nueva lista', { icon: 'oc-plus', onClick: async () => {
-                        const name = await promptDialog(ctx.host, 'Nueva lista', 'Nombre de la lista', 'Mi lista');
-                        if (name) store.createList(name);
-                    } }),
-                    btn('Renombrar lista', { icon: 'oc-edit', onClick: async () => {
-                        const name = await promptDialog(ctx.host, 'Renombrar lista', 'Nombre', store.activeList().name);
-                        if (name) store.renameList(store.activeList().id, name);
-                    } }),
-                    btn('Eliminar lista', { icon: 'oc-trash', onClick: async () => {
-                        if (store.lists().length <= 1) return ctx.toast('Debe quedar al menos una lista', 'info');
-                        if (await confirmDialog(ctx.host, 'Eliminar lista', `¿Eliminar la lista «${store.activeList().name}»?`, 'Eliminar', true)) store.deleteList(store.activeList().id);
-                    } }),
+                    btn(t('New list', 'Nueva lista'), {
+                        icon: 'oc-plus',
+                        onClick: async () => {
+                            const name = await promptDialog(ctx.host, t('New list', 'Nueva lista'), t('List name', 'Nombre de la lista'), t('My list', 'Mi lista'));
+                            if (name) store.createList(name);
+                        },
+                    }),
+                    btn(t('Rename list', 'Renombrar lista'), {
+                        icon: 'oc-edit',
+                        onClick: async () => {
+                            const name = await promptDialog(ctx.host, t('Rename list', 'Renombrar lista'), t('Name', 'Nombre'), store.activeList().name);
+                            if (name) store.renameList(store.activeList().id, name);
+                        },
+                    }),
+                    btn(t('Delete list', 'Eliminar lista'), {
+                        icon: 'oc-trash',
+                        onClick: async () => {
+                            if (store.lists().length <= 1) return ctx.toast(t('At least one list must remain', 'Debe quedar al menos una lista'), 'info');
+                            if (await confirmDialog(ctx.host, t('Delete list', 'Eliminar lista'), t(`Delete list "${store.activeList().name}"?`, `¿Eliminar la lista «${store.activeList().name}»?`), t('Delete', 'Eliminar'), true)) {
+                                store.deleteList(store.activeList().id);
+                            }
+                        },
+                    }),
                 ),
             );
-            const head = h('div.oc-watch-head', {}, h('span', { text: 'Símbolo' }), h('span', { text: 'Último' }), h('span', { text: '24 h' }));
+            const head = h('div.oc-watch-head', {}, h('span', { text: t('Symbol', 'Símbolo') }), h('span', { text: t('Last', 'Último') }), h('span', { text: '24h' }));
             const rows = h('div.oc-list.oc-watch-rows', { 'data-testid': 'watch-rows' });
             const foot = h('div.oc-watch-foot');
             body.append(tools, head, rows, foot);
@@ -102,7 +119,7 @@ export function registerWatchlistPanel(): void {
             const rowEls = new Map<string, { price: HTMLElement; chg: HTMLElement; dot: HTMLElement }>();
 
             const pickSuggestion = (symbol: string): void => {
-                if (store.addSymbol(symbol)) ctx.toast(`Agregado ${symbol}`, 'success');
+                if (store.addSymbol(symbol)) ctx.toast(`${t('Added', 'Agregado')} ${symbol}`, 'success');
                 addInput.value = '';
                 suggest.replaceChildren();
             };
@@ -136,7 +153,7 @@ export function registerWatchlistPanel(): void {
                     el.price.textContent = '—';
                     el.chg.textContent = '';
                     el.dot.className = 'oc-dot';
-                    el.dot.title = 'Sin datos todavía';
+                    el.dot.title = t('No data yet', 'Sin datos todavía');
                     return;
                 }
                 const prev = Number(el.price.dataset.v);
@@ -147,11 +164,11 @@ export function registerWatchlistPanel(): void {
                     void el.price.offsetWidth;
                     el.price.classList.add(q.price > prev ? 'tick-up' : 'tick-down');
                 }
-                el.chg.textContent = q.changePct === null ? '' : `${q.changePct >= 0 ? '+' : ''}${q.changePct.toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
+                el.chg.textContent = q.changePct === null ? '' : `${q.changePct >= 0 ? '+' : ''}${q.changePct.toLocaleString(dateLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
                 el.chg.className = 'oc-chg ' + (q.changePct === null ? '' : q.changePct >= 0 ? 'up' : 'down');
                 const stale = Date.now() - q.time > STALE_MS;
                 el.dot.className = 'oc-dot ' + (stale ? 'stale' : 'live');
-                el.dot.title = stale ? 'Dato retrasado (sin actualización reciente)' : 'En vivo';
+                el.dot.title = stale ? t('Delayed (no recent update)', 'Dato retrasado (sin actualización reciente)') : t('Live', 'En vivo');
             };
 
             const paint = (): void => {
@@ -173,14 +190,14 @@ export function registerWatchlistPanel(): void {
                 rowEls.clear();
                 rows.replaceChildren();
                 const current = normalizeSymbol(ctx.symbol);
-                if (!symbols.length) rows.append(h('div.oc-empty', { text: 'Lista vacía. Agrega símbolos con el buscador.' }));
+                if (!symbols.length) rows.append(h('div.oc-empty', { text: t('Empty list. Add symbols using the search box.', 'Lista vacía. Agrega símbolos con el buscador.') }));
                 for (const sym of symbols) {
                     const parts = symbolParts(sym);
                     const price = h('span.oc-price', { text: '—' });
                     const chg = h('span.oc-chg');
                     const dot = h('span.oc-dot');
                     const fav = favs.has(sym);
-                    const star = btn(fav ? 'Quitar de favoritos' : 'Favorito', { icon: fav ? 'oc-star-fill' : 'oc-star', cls: 'oc-star' + (fav ? ' on' : '') });
+                    const star = btn(fav ? t('Remove favorite', 'Quitar de favoritos') : t('Favorite', 'Favorito'), { icon: fav ? 'oc-star-fill' : 'oc-star', cls: 'oc-star' + (fav ? ' on' : '') });
                     star.onclick = (e) => {
                         e.stopPropagation();
                         store.toggleFavorite(sym);
@@ -188,13 +205,13 @@ export function registerWatchlistPanel(): void {
                     const actions = h(
                         'span.oc-row-actions',
                         {},
-                        mode === 'manual' ? btn('Subir', { text: '↑', onClick: (e) => (e.stopPropagation(), store.moveSymbol(sym, -1)) }) : null,
-                        mode === 'manual' ? btn('Bajar', { text: '↓', onClick: (e) => (e.stopPropagation(), store.moveSymbol(sym, 1)) }) : null,
-                        btn('Quitar de la lista', { icon: 'oc-trash', onClick: (e) => (e.stopPropagation(), store.removeSymbol(sym)) }),
+                        mode === 'manual' ? btn(t('Move up', 'Subir'), { text: '↑', onClick: (e) => (e.stopPropagation(), store.moveSymbol(sym, -1)) }) : null,
+                        mode === 'manual' ? btn(t('Move down', 'Bajar'), { text: '↓', onClick: (e) => (e.stopPropagation(), store.moveSymbol(sym, 1)) }) : null,
+                        btn(t('Remove from list', 'Quitar de la lista'), { icon: 'oc-trash', onClick: (e) => (e.stopPropagation(), store.removeSymbol(sym)) }),
                     );
                     const row = h(
                         'div.oc-watch-row',
-                        { role: 'button', tabindex: 0, 'data-testid': 'watch-row', 'data-symbol': sym, title: `Abrir ${sym} en el gráfico` },
+                        { role: 'button', tabindex: 0, 'data-testid': 'watch-row', 'data-symbol': sym, title: t(`Open ${sym} on chart`, `Abrir ${sym} en el gráfico`) },
                         h('span.oc-watch-sym', {}, star, dot, h('span.oc-watch-name', {}, h('b', { text: parts.name }), h('small', { text: parts.venue }))),
                         price,
                         chg,
@@ -214,7 +231,7 @@ export function registerWatchlistPanel(): void {
 
             const paintFoot = (): void => {
                 const st = sourceStates();
-                const label: Record<string, string> = { live: 'en vivo', connecting: 'conectando', error: 'reconectando', idle: 'inactivo' };
+                const label: Record<string, string> = { live: t('live', 'en vivo'), connecting: t('connecting', 'conectando'), error: t('reconnecting', 'reconectando'), idle: t('idle', 'inactivo') };
                 foot.replaceChildren(
                     h(
                         'div.oc-sources',
@@ -225,7 +242,19 @@ export function registerWatchlistPanel(): void {
                     ),
                 );
                 if (store.activeList().symbols.some((s) => s.startsWith('HYPERLIQUID:xyz:'))) {
-                    foot.append(h('div.oc-note', {}, icon('oc-alert'), h('span', { text: 'HIP-3: contratos perpetuos de Hyperliquid que siguen al activo; no son la cotización oficial del índice, acción o materia prima.' })));
+                    foot.append(
+                        h(
+                            'div.oc-note',
+                            {},
+                            icon('oc-alert'),
+                            h('span', {
+                                text: t(
+                                    'HIP-3: Hyperliquid perpetual contracts tracking the underlying asset; not official index, stock or commodity quotes.',
+                                    'HIP-3: contratos perpetuos de Hyperliquid que siguen al activo; no son la cotización oficial del índice, acción o materia prima.',
+                                ),
+                            }),
+                        ),
+                    );
                 }
             };
 

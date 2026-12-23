@@ -63,5 +63,15 @@ export default defineConfig({
     server: { port: 5173, strictPort: true, host: '127.0.0.1' },
     preview: { port: 5173, strictPort: true, host: '127.0.0.1' },
     worker: { format: 'es' },
-    build: { target: 'es2022', chunkSizeWarningLimit: 12000, sourcemap: false },
+    build: {
+        target: 'es2022',
+        chunkSizeWarningLimit: 12000,
+        sourcemap: false,
+        rollupOptions: {
+            input: {
+                main: fileURLToPath(new URL('./index.html', import.meta.url)),
+                charts: fileURLToPath(new URL('./charts.html', import.meta.url)),
+            },
+        },
+    },
 });

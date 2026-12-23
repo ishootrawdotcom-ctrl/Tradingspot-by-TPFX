@@ -1,4 +1,4 @@
-// Watchlists: several named lists of symbols, starred favorites and the sort order.
+import { t } from '../app/i18n';
 import { Emitter, load, save, uid } from '../app/storage';
 import { normalizeSymbol } from '../market/feed';
 
@@ -17,28 +17,27 @@ interface State {
     sort: SortMode;
 }
 
-const CRYPTO = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'HYPEUSDT', 'ZECUSDT', 'DOGEUSDT', 'LINKUSDT', 'AVAXUSDT', 'ADAUSDT', 'TRXUSDT', 'SUIUSDT', 'BCHUSDT', 'DOTUSDT', 'LTCUSDT', 'NEARUSDT', 'AAVEUSDT', 'PEPEUSDT', 'ENAUSDT'].map((t) => `BINANCE:${t}`);
+const CRYPTO = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'HYPEUSDT', 'ZECUSDT', 'DOGEUSDT', 'LINKUSDT', 'AVAXUSDT', 'ADAUSDT', 'TRXUSDT', 'SUIUSDT', 'BCHUSDT', 'DOTUSDT', 'LTCUSDT', 'NEARUSDT', 'AAVEUSDT', 'PEPEUSDT', 'ENAUSDT'].map((tk) => `BINANCE:${tk}`);
 
-/** Traditional markets as Hyperliquid HIP-3 perpetuals (prices of perpetual contracts, not of the official index/stock). */
-export const TRADITIONAL: Array<{ symbol: string; label: string }> = [
-    { symbol: 'HYPERLIQUID:xyz:SP500', label: 'S&P 500' },
-    { symbol: 'HYPERLIQUID:xyz:XYZ100', label: 'Nasdaq 100' },
-    { symbol: 'HYPERLIQUID:xyz:DXY', label: 'Índice dólar (DXY)' },
-    { symbol: 'HYPERLIQUID:xyz:GOLD', label: 'Oro' },
-    { symbol: 'HYPERLIQUID:xyz:SILVER', label: 'Plata' },
-    { symbol: 'HYPERLIQUID:xyz:CL', label: 'Petróleo WTI' },
-    { symbol: 'HYPERLIQUID:xyz:EUR', label: 'EUR/USD' },
-    { symbol: 'HYPERLIQUID:xyz:AAPL', label: 'Apple' },
-    { symbol: 'HYPERLIQUID:xyz:NVDA', label: 'NVIDIA' },
-    { symbol: 'HYPERLIQUID:xyz:TSLA', label: 'Tesla' },
-    { symbol: 'HYPERLIQUID:xyz:MSTR', label: 'Strategy (MSTR)' },
+export const TRADITIONAL_DEFS: Array<{ symbol: string; en: string; es: string }> = [
+    { symbol: 'HYPERLIQUID:xyz:SP500', en: 'S&P 500', es: 'S&P 500' },
+    { symbol: 'HYPERLIQUID:xyz:XYZ100', en: 'Nasdaq 100', es: 'Nasdaq 100' },
+    { symbol: 'HYPERLIQUID:xyz:DXY', en: 'US Dollar Index (DXY)', es: 'Índice dólar (DXY)' },
+    { symbol: 'HYPERLIQUID:xyz:GOLD', en: 'Gold', es: 'Oro' },
+    { symbol: 'HYPERLIQUID:xyz:SILVER', en: 'Silver', es: 'Plata' },
+    { symbol: 'HYPERLIQUID:xyz:CL', en: 'WTI Crude Oil', es: 'Petróleo WTI' },
+    { symbol: 'HYPERLIQUID:xyz:EUR', en: 'EUR/USD', es: 'EUR/USD' },
+    { symbol: 'HYPERLIQUID:xyz:AAPL', en: 'Apple', es: 'Apple' },
+    { symbol: 'HYPERLIQUID:xyz:NVDA', en: 'NVIDIA', es: 'NVIDIA' },
+    { symbol: 'HYPERLIQUID:xyz:TSLA', en: 'Tesla', es: 'Tesla' },
+    { symbol: 'HYPERLIQUID:xyz:MSTR', en: 'Strategy (MSTR)', es: 'Strategy (MSTR)' },
 ];
 
 const DEFAULTS = (): State => ({
     lists: [
-        { id: 'crypto', name: 'Cripto principal', symbols: CRYPTO },
-        { id: 'perps', name: 'Perpetuos', symbols: ['BINANCE:BTCUSDT.P', 'BINANCE:ETHUSDT.P', 'BINANCE:SOLUSDT.P', 'HYPERLIQUID:BTC', 'HYPERLIQUID:ETH', 'HYPERLIQUID:HYPE', 'COINBASE:BTC-USD', 'COINBASE:ETH-USD'] },
-        { id: 'tradfi', name: 'Mercados tradicionales (HIP-3)', symbols: TRADITIONAL.map((t) => t.symbol) },
+        { id: 'crypto', name: t('Main Crypto', 'Cripto principal'), symbols: CRYPTO },
+        { id: 'perps', name: t('Perpetuals', 'Perpetuos'), symbols: ['BINANCE:BTCUSDT.P', 'BINANCE:ETHUSDT.P', 'BINANCE:SOLUSDT.P', 'HYPERLIQUID:BTC', 'HYPERLIQUID:ETH', 'HYPERLIQUID:HYPE', 'COINBASE:BTC-USD', 'COINBASE:ETH-USD'] },
+        { id: 'tradfi', name: t('Traditional Markets (HIP-3)', 'Mercados tradicionales (HIP-3)'), symbols: TRADITIONAL_DEFS.map((x) => x.symbol) },
     ],
     activeId: 'crypto',
     favorites: ['BINANCE:BTCUSDT', 'BINANCE:ETHUSDT', 'BINANCE:SOLUSDT'],
@@ -68,9 +67,11 @@ export const lists = (): WatchList[] => get().lists;
 export const activeList = (): WatchList => get().lists.find((l) => l.id === get().activeId) ?? get().lists[0]!;
 export const sortMode = (): SortMode => get().sort;
 export const favorites = (): Set<string> => new Set(get().favorites);
-export const labelOf = (symbol: string): string | undefined => TRADITIONAL.find((t) => t.symbol === symbol)?.label;
+export const labelOf = (symbol: string): string | undefined => {
+    const found = TRADITIONAL_DEFS.find((x) => x.symbol === symbol);
+    return found ? t(found.en, found.es) : undefined;
+};
 
-/** Every symbol in any list plus favorites (what the feed must stream). */
 export function allSymbols(): string[] {
     const set = new Set<string>(get().favorites);
     for (const l of get().lists) for (const s of l.symbols) set.add(s);
@@ -143,7 +144,6 @@ export function deleteList(id: string): void {
     commit();
 }
 
-/** Backup support. */
 export const exportWatchlists = (): State => JSON.parse(JSON.stringify(get())) as State;
 export function importWatchlists(raw: unknown): boolean {
     const s = raw as State | null;
