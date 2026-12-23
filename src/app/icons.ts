@@ -1,8 +1,4 @@
-// App icons, registered in Vela's icon registry (16px stroke icons, `currentColor`).
 import { registerIcon, svg16 } from '@luxalgo/vela/ui';
-// Outliners isotipo from the 2025 brandbook, filled with `currentColor`: white on the dark theme,
-// black on the light one (the brandbook's negative/positive versions).
-import ISOTIPO from '../brand/isotipo.svg?raw';
 
 const ICONS: Record<string, string> = {
     'oc-watchlist': '<path d="M2.5 4h7M2.5 8h7M2.5 12h7"/><path d="M12 3.2l.7 1.4 1.5.2-1.1 1 .3 1.6-1.4-.8-1.4.8.3-1.6-1.1-1 1.5-.2z"/>',
@@ -22,7 +18,7 @@ const ICONS: Record<string, string> = {
     'oc-star-fill': '<path d="m8 2 1.8 3.7 4 .6-2.9 2.8.7 4L8 11.2 4.4 13.1l.7-4L2.2 6.3l4-.6z" fill="currentColor"/>',
     'oc-plus': '<path d="M8 3v10M3 8h10"/>',
     'oc-edit': '<path d="M10.6 2.6l2.8 2.8L6 12.8H3.2V10z"/><path d="M9.2 4l2.8 2.8"/>',
-    'oc-trash':'<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 9h5.8l.6-9"/>',
+    'oc-trash': '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 9h5.8l.6-9"/>',
     'oc-eye': '<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>',
     'oc-eye-off': '<path d="M2 2l12 12"/><path d="M6.6 4A6.6 6.6 0 0 1 8 3.5C12 3.5 14.5 8 14.5 8a12 12 0 0 1-2 2.6M9.9 12.2a6 6 0 0 1-1.9.3C4 12.5 1.5 8 1.5 8a12 12 0 0 1 2.5-3"/>',
     'oc-ai': '<path d="M8 1.8 9.3 5.6 13.2 7 9.3 8.4 8 12.2 6.7 8.4 2.8 7 6.7 5.6z"/><path d="M12.6 11.2l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z"/>',
@@ -30,7 +26,14 @@ const ICONS: Record<string, string> = {
     'oc-indicators': '<path d="M1.5 11.5c1.6 0 2.2-7 4.2-7s2.4 7 4.4 7 2.6-4 4.4-4"/>',
 };
 
+const TRADINGSPOT_ISOTIPO = `<svg width="1em" height="1em" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="5"/>
+  <rect x="20" y="33" width="5.5" height="11" rx="2.5" fill="#25A091"/>
+  <rect x="29.25" y="20" width="5.5" height="24" rx="2.5" fill="#51DFC5"/>
+  <rect x="38.5" y="26" width="5.5" height="18" rx="2.5" fill="#25A091"/>
+</svg>`;
+
 export function registerAppIcons(): void {
     for (const [id, body] of Object.entries(ICONS)) registerIcon(id, svg16(body));
-    registerIcon('oc-logo', ISOTIPO.trim());
+    registerIcon('oc-logo', TRADINGSPOT_ISOTIPO.trim());
 }
