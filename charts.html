@@ -11,32 +11,33 @@
     <body>
         <div id="app" aria-label="Tradingspot by TPFX"></div>
         <div id="oc-splash" role="status" aria-live="polite">
-            <div class="oc-splash-box">
-                <div class="oc-splash-header">
-                    <div class="oc-splash-col">
-                        <svg class="oc-splash-circle-icon" viewBox="0 0 64 64" fill="none">
+            <div class="oc-splash-inner">
+                <div class="oc-splash-brand-row">
+                    <!-- Tradingspot Brand -->
+                    <div class="oc-splash-ts">
+                        <svg width="42" height="42" viewBox="0 0 64 64" fill="none">
                             <circle cx="32" cy="32" r="24" stroke="#FFFFFF" stroke-width="4.5"/>
                             <rect x="20" y="33" width="5.5" height="11" rx="2.5" fill="#25A091"/>
                             <rect x="29.25" y="20" width="5.5" height="24" rx="2.5" fill="#51DFC5"/>
                             <rect x="38.5" y="26" width="5.5" height="18" rx="2.5" fill="#25A091"/>
                         </svg>
                         <div class="oc-splash-ts-text">
-                            <span class="oc-splash-ts-title">Tradingspot</span>
-                            <span class="oc-splash-ts-sub">by TPFX</span>
+                            <span class="oc-splash-ts-name">Tradingspot</span>
+                            <span class="oc-splash-ts-by">by TPFX</span>
                         </div>
                     </div>
-                    <div class="oc-splash-col">
-                        <img src="./brand/tpfx-logo.png" alt="Team Profits" class="oc-splash-tpfx-img" />
+
+                    <div class="oc-splash-divider"></div>
+
+                    <!-- TPFX Logo Image -->
+                    <div class="oc-splash-tpfx">
+                        <img src="./brand/tpfx-logo.png" alt="TPFX" />
                     </div>
                 </div>
 
-                <div class="oc-splash-center">
-                    <div class="oc-splash-tag">C H A R T S</div>
-                    <div class="oc-splash-track">
-                        <div class="oc-splash-progress"></div>
-                    </div>
-                    <div class="oc-splash-status">Conectando con los mercados...</div>
-                </div>
+                <div class="oc-splash-title">C H A R T S</div>
+                <div class="oc-splash-bar" aria-hidden="true"></div>
+                <div class="oc-splash-sub">Conectando con los mercados...</div>
             </div>
         </div>
         <script type="module" src="./src/main.ts"></script>
