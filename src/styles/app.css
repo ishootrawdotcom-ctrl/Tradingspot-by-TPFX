@@ -1172,3 +1172,164 @@ html[data-oc-theme='light'] .vela-widget-topbar [data-action-id='oc.brand'] {
     object-fit: contain;
     display: block;
 }
+/* ══ About Modal (Tradingspot Creator Card) ═════════════════════════════════════════════ */
+.oc-about-modal {
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 4px 2px 2px;
+    line-height: 1.45;
+}
+.oc-about-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.oc-about-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.oc-about-icon-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #0d141e;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #51dfc5;
+}
+.oc-about-gold-wolf {
+    height: 30px;
+    width: auto;
+    object-fit: contain;
+}
+.oc-about-title-block {
+    display: flex;
+    flex-direction: column;
+}
+.oc-about-title-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--vela-fg, #fff);
+}
+.oc-about-title-sub {
+    font-size: 11px;
+    color: var(--vela-fg-muted, #8a93ad);
+}
+.oc-about-desc {
+    font-size: 12.5px;
+    color: var(--vela-fg-muted, #94a3b8);
+    margin: 0;
+}
+.oc-about-creator-card {
+    display: flex;
+    gap: 14px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    align-items: flex-start;
+}
+.oc-about-avatar-wrap {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex: none;
+    border: 2px solid #51dfc5;
+    background: #091a1a;
+}
+.oc-about-avatar {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.oc-about-creator-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1;
+    width: 100%;
+}
+.oc-about-creator-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.oc-about-creator-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--vela-fg, #fff);
+}
+.oc-about-tpfx-tag {
+    font-size: 9.5px;
+    font-weight: 800;
+    background: rgba(230, 193, 90, 0.18);
+    color: #e6c15a;
+    border: 1px solid rgba(230, 193, 90, 0.4);
+    padding: 1px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+}
+.oc-about-creator-role {
+    font-size: 11px;
+    color: #51dfc5;
+    font-weight: 600;
+}
+.oc-about-creator-quote {
+    font-size: 11.5px;
+    color: var(--vela-fg-muted, #94a3b8);
+    line-height: 1.4;
+    margin-top: 2px;
+}
+.oc-about-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 2px;
+}
+.oc-about-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    text-align: center;
+    cursor: pointer;
+}
+.oc-about-btn-telegram {
+    background: #259cd8;
+    color: #ffffff;
+}
+.oc-about-btn-telegram:hover {
+    background: #31a9e6;
+    color: #ffffff;
+}
+.oc-about-btn-website {
+    background: #51dfc5;
+    color: #041111;
+}
+.oc-about-btn-website:hover {
+    background: #62ebd2;
+    color: #041111;
+}
+.oc-splash-tpfx img {
+    max-width: 180px !important;
+    width: 180px !important;
+    height: auto !important;
+    object-fit: contain;
+    display: block;
+}
+@media (max-width: 480px) {
+    .oc-about-actions {
+        grid-template-columns: 1fr;
+    }
+}
