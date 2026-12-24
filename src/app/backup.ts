@@ -26,14 +26,19 @@ export function buildBackup(): BackupFile {
         } catch { /* skip */ }
     }
     
-    // AQUÍ ESTÁ EL TRUCO: capturamos el objeto completo del motor de gráficos Vela
     let wsState: unknown = null;
     try {
         const ws = workspace();
         if (ws && typeof (ws as any).getState === 'function') {
             wsState = (ws as any).getState();
         }
-    } catch { /* skip */ }
+    } catch { /* fallback */ }
+    if (!wsState) {
+        try {
+            const rawWs = localStorage.getItem(WORKSPACE_KEY);
+            if (rawWs) wsState = JSON.parse(rawWs);
+        } catch { /* fallback */ }
+    }
 
     return {
         app: 'tradingspot-by-tpfx',
@@ -62,15 +67,11 @@ export function applyBackup(raw: unknown): string | null {
     const error = validateBackup(raw);
     if (error) return error;
     const b = raw as BackupFile;
-    
-    // Restaurar datos de la app
     for (const key of appKeys()) if (!NEVER.has(key)) localStorage.removeItem('oc.' + key);
     for (const [key, value] of Object.entries(b.data)) {
         if (NEVER.has(key) || !/^[\w.-]+$/.test(key)) continue;
         localStorage.setItem('oc.' + key, JSON.stringify(value));
     }
-    
-    // Restaurar el estado de los gráficos de Vela
     if (b.workspace) {
         localStorage.setItem(WORKSPACE_KEY, JSON.stringify(b.workspace));
     }
@@ -78,6 +79,8 @@ export function applyBackup(raw: unknown): string | null {
 }
 
 const PENDING_KEY = 'oc-pending-boot';
+type BootAction = { kind: 'import'; backup: unknown } | { kind: 'reset' };
+
 export function scheduleCloudRestore(backup: unknown): void {
     try {
         sessionStorage.setItem(PENDING_KEY, JSON.stringify({ kind: 'import', backup }));
@@ -85,4 +88,69 @@ export function scheduleCloudRestore(backup: unknown): void {
     } catch { /* ignore */ }
 }
 
-// ... (El resto de funciones como importBackup y registerBackup se mantienen igual)
+function scheduleBootAction(action: BootAction, ctx: WidgetContext): void {
+    try {
+        sessionStorage.setItem(PENDING_KEY, JSON.stringify(action));
+        location.reload();
+    } catch {
+        ctx.toast(t('Could not prepare operation.', 'No se pudo preparar la operación.'), 'error');
+    }
+}
+
+export function runPendingBootAction(): { message: string; kind: 'success' | 'error' } | null {
+    const raw = sessionStorage.getItem(PENDING_KEY);
+    if (!raw) return null;
+    sessionStorage.removeItem(PENDING_KEY);
+    try {
+        const action = JSON.parse(raw) as BootAction;
+        if (action.kind === 'reset') {
+            for (const key of appKeys()) localStorage.removeItem('oc.' + key);
+            localStorage.removeItem(WORKSPACE_KEY);
+            return { message: t('Settings reset.', 'Configuración restablecida.'), kind: 'success' };
+        }
+        if (action.kind === 'import') {
+            const error = applyBackup(action.backup);
+            return error ? { message: error, kind: 'error' } : { message: t('Backup imported.', 'Copia de seguridad importada.'), kind: 'success' };
+        }
+    } catch { /* ignore */ }
+    return { message: t('Could not apply operation.', 'No se pudo aplicar la operación.'), kind: 'error' };
+}
+
+export async function importBackup(ctx: WidgetContext): Promise<void> {
+    const [file] = await pickFile('.json,application/json');
+    if (!file) return;
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(await file.text());
+    } catch {
+        ctx.toast(t('Invalid JSON', 'El archivo no es un JSON válido'), 'error');
+        return;
+    }
+    const error = validateBackup(parsed);
+    if (error) {
+        ctx.toast(error, 'error');
+        return;
+    }
+    if (await confirmDialog(ctx.host, t('Import backup', 'Importar copia de seguridad'), t('Restore settings and reload?', '¿Restaurar configuración y recargar?'), t('Import', 'Importar'), true)) {
+        scheduleBootAction({ kind: 'import', backup: parsed }, ctx);
+    }
+}
+
+export function registerBackup(): void {
+    registerWidgetAction({
+        id: 'oc.backup',
+        target: 'topbar',
+        icon: 'oc-backup',
+        iconOnly: true,
+        label: t('Backup (export / import)', 'Copia de seguridad (exportar / importar)'),
+        run: (ctx) => {
+            const exportBtn = h('button.oc-btn.oc-btn-primary', { type: 'button', text: t('Export', 'Exportar') });
+            const importBtn = h('button.oc-btn', { type: 'button', text: t('Import', 'Importar') });
+            const body = h('div.oc-form', {}, h('p', { text: t('Manage your chart settings.', 'Gestiona la configuración de tus gráficos.') }), exportBtn, importBtn);
+            const dlg: Dialog = new Dialog({ title: t('Backup', 'Copia de seguridad'), content: body, host: ctx.host, closeOnBackdrop: true, onOpenChange: (o) => !o && setTimeout(() => dlg.destroy(), 300) });
+            exportBtn.onclick = () => exportBackup();
+            importBtn.onclick = () => { dlg.hide(); void importBackup(ctx); };
+            dlg.show();
+        },
+    });
+}
