@@ -2,25 +2,22 @@ import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebas
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { registerWidgetAction, registerWidgetAttachment, type WidgetContext } from '@luxalgo/vela/plugin';
 import { Dialog } from '@luxalgo/vela/ui';
-import { t } from '../app/i18n';
-import { buildBackup, scheduleCloudRestore, validateBackup } from '../app/backup';
-import { btn, h, icon } from '../app/ui';
+import { buildBackup } from '../app/backup';
+import { appKeys, load } from '../app/storage';
+import { btn, h } from '../app/ui';
 import { auth, db, googleProvider } from './client';
 
-const GUEST_KEY = 'oc.guestChoice';
-const CLOUD_APPLIED_KEY = 'oc-cloud-applied';
-
 let currentUser: User | null = null;
-let syncTimer = 0;
 
-async function saveToCloud(user: User, silent = true): Promise<boolean> {
+async function saveToCloud(user: User): Promise<boolean> {
     try {
-        const backup = buildBackup();
+        const settings: Record<string, any> = {};
+        for (const k of appKeys()) settings[k] = load(k, null);
         await setDoc(doc(db, 'users', user.uid), {
             email: user.email ?? '',
             displayName: user.displayName ?? '',
             updatedAt: serverTimestamp(),
-            backup,
+            settings
         });
         return true;
     } catch (err) {
@@ -32,14 +29,16 @@ async function saveToCloud(user: User, silent = true): Promise<boolean> {
 async function loadFromCloud(user: User): Promise<void> {
     try {
         const snap = await getDoc(doc(db, 'users', user.uid));
-        if (!snap.exists()) return;
-        const raw = snap.data()?.backup;
-        if (!raw || validateBackup(raw) !== null) return;
-        if (sessionStorage.getItem(CLOUD_APPLIED_KEY) === user.uid) return;
-        sessionStorage.setItem(CLOUD_APPLIED_KEY, user.uid);
-        scheduleCloudRestore(raw);
+        if (snap.exists()) {
+            const data = snap.data();
+            if (data.settings) {
+                for (const [k, v] of Object.entries(data.settings)) {
+                    localStorage.setItem('oc.' + k, JSON.stringify(v));
+                }
+            }
+        }
     } catch (err) {
-        console.error('[firebase] Error:', err);
+        console.error('[firebase] Error load:', err);
     }
 }
 
@@ -52,22 +51,22 @@ function updateTopbarButton(host: HTMLElement, user: User | null): void {
         if (user.photoURL) el.append(h('img.oc-auth-avatar', { src: user.photoURL, alt: '', referrerpolicy: 'no-referrer' }));
         el.append(h('span', { text: user.displayName?.split(' ')[0] || 'Trader' }));
     } else {
-        el.append(h('span', { text: t('Sign in', 'Iniciar sesión') }));
+        el.append(h('span', { text: 'Login' }));
     }
 }
 
 function openAuthDialog(ctx: WidgetContext): void {
     const user = auth.currentUser || currentUser;
-    const body = h('div.oc-form');
-    const dlg: Dialog = new Dialog({ title: user ? t('Account', 'Cuenta') : t('Sign In', 'Iniciar sesión'), content: body, host: ctx.host });
+    const body = h('div.oc-form', { style: 'padding: 10px;' });
+    const dlg: Dialog = new Dialog({ title: user ? 'Account' : 'Login', content: body, host: ctx.host });
+    
     if (user) {
-        body.append(h('p', { text: t('Cloud sync is active.', 'Sincronización activa.') }));
-        body.append(btn(t('Sync now', 'Sincronizar ahora'), { cls: 'oc-btn-primary', onClick: () => saveToCloud(user, false) }));
-        body.append(btn(t('Sign out', 'Cerrar sesión'), { cls: 'oc-btn-danger', onClick: () => { signOut(auth); dlg.hide(); } }));
+        body.append(h('p', { text: 'Cloud sync is active.' }));
+        const syncBtn = btn('Sync now', { cls: 'oc-btn-primary', onClick: async () => { await saveToCloud(user, false); ctx.toast('Synced!', 'success'); } });
+        const outBtn = btn('Sign out', { cls: 'oc-btn-danger', onClick: () => { signOut(auth); dlg.hide(); location.reload(); } });
+        body.append(h('div', { style: 'display: flex; gap: 10px; margin-top: 10px;' }, syncBtn, outBtn));
     } else {
-        const googleBtn = h('button.oc-btn.oc-btn-primary.oc-google-btn', { type: 'button' });
-        googleBtn.innerHTML = `<span>${t('Continue with Google', 'Continuar con Google')}</span>`;
-        googleBtn.onclick = async () => { await signInWithPopup(auth, googleProvider); dlg.hide(); };
+        const googleBtn = btn('Continue with Google', { cls: 'oc-btn-primary', onClick: async () => { await signInWithPopup(auth, googleProvider); dlg.hide(); location.reload(); } });
         body.append(googleBtn);
     }
     dlg.show();
@@ -81,7 +80,6 @@ export function registerAuth(): void {
             const unsub = onAuthStateChanged(auth, (user) => {
                 currentUser = user;
                 updateTopbarButton(ctx.host, user);
-                if (user) void loadFromCloud(user);
             });
             updateTopbarButton(ctx.host, auth.currentUser);
             return () => unsub();
