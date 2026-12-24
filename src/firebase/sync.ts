@@ -13,9 +13,11 @@ const CLOUD_APPLIED_KEY = 'oc-cloud-applied';
 let currentUser: User | null = null;
 let syncTimer = 0;
 
+/** Sube el respaldo exactamente a users/{uid} cumpliendo tu regla de seguridad */
 async function saveToCloud(user: User, silent = true): Promise<boolean> {
     try {
         const backup = buildBackup();
+        // Guardar estrictamente en la colección 'users' con el ID exacto del usuario autenticado
         await setDoc(doc(db, 'users', user.uid), {
             email: user.email ?? '',
             displayName: user.displayName ?? '',
@@ -24,7 +26,7 @@ async function saveToCloud(user: User, silent = true): Promise<boolean> {
         });
         return true;
     } catch (err) {
-        console.warn('[firebase] Error guardando en la nube:', err);
+        console.error('[firebase] Error crítico guardando en la nube:', err);
         return false;
     }
 }
@@ -39,14 +41,13 @@ async function loadFromCloud(user: User): Promise<void> {
         const raw = snap.data()?.backup;
         if (!raw || validateBackup(raw) !== null) return;
 
-        // Si ya aplicamos la nube en esta pestaña, no lo repetimos para evitar bucles
         if (sessionStorage.getItem(CLOUD_APPLIED_KEY) === user.uid) return;
-
         sessionStorage.setItem(CLOUD_APPLIED_KEY, user.uid);
-        console.log('[firebase] Datos encontrados en la nube. Sincronizando interfaz...');
+        
+        console.log('[firebase] Restaurando datos desde la nube...');
         scheduleCloudRestore(raw);
     } catch (err) {
-        console.warn('[firebase] Error cargando desde la nube:', err);
+        console.error('[firebase] Error crítico cargando de la nube:', err);
     }
 }
 
@@ -100,8 +101,11 @@ function openAuthDialog(ctx: WidgetContext): void {
             cls: 'oc-btn-primary',
             onClick: async () => {
                 const ok = await saveToCloud(user, false);
-                if (ok) ctx.toast(t('Synced to cloud successfully', 'Sincronizado en la nube con éxito'), 'success');
-                else ctx.toast(t('Sync failed', 'Error al sincronizar'), 'error');
+                if (ok) {
+                    ctx.toast(t('Synced to cloud successfully', 'Sincronizado en la nube con éxito'), 'success');
+                } else {
+                    ctx.toast(t('Sync failed. Check console.', 'Error al sincronizar. Revisa la consola.'), 'error');
+                }
             },
         });
         const outBtn = btn(t('Sign out', 'Cerrar sesión'), {
@@ -179,11 +183,9 @@ export function registerAuth(): void {
         mount(ctx) {
             let promptShown = false;
 
-            const cachedUser = auth.currentUser;
-            if (cachedUser) {
-                currentUser = cachedUser;
-                updateTopbarButton(ctx.host, cachedUser);
-                void loadFromCloud(cachedUser);
+            if (auth.currentUser) {
+                currentUser = auth.currentUser;
+                updateTopbarButton(ctx.host, auth.currentUser);
             }
 
             const unsub = onAuthStateChanged(auth, (user) => {
