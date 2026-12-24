@@ -13,49 +13,77 @@ body {
     inset: 0;
 }
 
-/* ── Boot splash: brandbook 2025, white logo on the brand gradient ─────────────────── */
+/* ── Boot splash limpio y controlado ───────────────────────────────────────────── */
 #oc-splash {
     position: fixed;
     inset: 0;
-    z-index: 100000;
+    z-index: 999999;
     display: grid;
     place-items: center;
-    background:
-        radial-gradient(75% 95% at 20% 0%, rgba(37, 160, 145, 0.55) 0%, rgba(37, 160, 145, 0) 70%),
-        radial-gradient(65% 75% at 100% 100%, rgba(2, 114, 104, 0.6) 0%, rgba(2, 114, 104, 0) 70%),
-        #041111;
+    background: radial-gradient(circle at center, #071a19 0%, #041111 100%);
     color: #ffffff;
-    font: 500 14px/1.4 'Montserrat Variable', Montserrat, 'Segoe UI', system-ui, sans-serif;
-    transition: opacity 0.35s ease;
+    font-family: 'Montserrat Variable', Montserrat, 'Segoe UI', system-ui, sans-serif;
+    user-select: none;
 }
 .oc-splash-inner {
-    display: grid;
-    justify-items: center;
-    gap: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
 }
-.oc-splash-logo {
-    width: 170px;
-    height: auto;
-    /* Protection margin from the brandbook: one «O» height clear of anything else. */
-    margin-bottom: 10px;
+.oc-splash-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 8px;
+}
+.oc-splash-ts {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.oc-splash-ts-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    text-align: left;
+}
+.oc-splash-ts-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: #ffffff;
+}
+.oc-splash-ts-by {
+    font-size: 12px;
+    font-weight: 600;
+    color: #51dfc5;
+}
+.oc-splash-divider {
+    width: 1px;
+    height: 35px;
+    background: rgba(255, 255, 255, 0.2);
+}
+.oc-splash-tpfx img {
+    height: 40px !important;
+    max-height: 40px !important;
+    width: auto !important;
+    object-fit: contain;
+    display: block;
 }
 .oc-splash-title {
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 0.55em;
-    /* The tracking adds space after the last letter too: pad the start so it stays centred. */
-    padding-left: 0.55em;
-    text-transform: uppercase;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.6em;
+    padding-left: 0.6em;
     color: #51dfc5;
 }
 .oc-splash-bar {
     position: relative;
     width: 140px;
     height: 2px;
-    margin-top: 8px;
     border-radius: 2px;
     overflow: hidden;
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.15);
 }
 .oc-splash-bar::after {
     content: '';
@@ -67,28 +95,16 @@ body {
     animation: oc-load 1.1s ease-in-out infinite;
 }
 .oc-splash-sub {
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 13px;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 12.5px;
 }
 @keyframes oc-load {
-    from {
-        transform: translateX(-100%);
-    }
-    to {
-        transform: translateX(250%);
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    .oc-splash-bar::after {
-        animation: none;
-        width: 100%;
-        opacity: 0.6;
-    }
+    from { transform: translateX(-100%); }
+    to { transform: translateX(250%); }
 }
 
-/* ══ Outliners Charts components (inherit Vela theme tokens: --vela-*) ═══════════════ */
+/* ══ Tradingspot components (inherit Vela theme tokens: --vela-*) ═══════════════════ */
 :root {
-    /* Brandbook 2025: #25A091 green and the gradient's mint end. */
     --oc-accent: #25a091;
     --oc-accent-2: #51dfc5;
     --oc-up: var(--vela-up, #22c55e);
@@ -1147,76 +1163,12 @@ html[data-oc-theme='light'] .vela-widget-topbar [data-action-id='oc.brand'] {
     object-fit: cover;
 }
 .oc-about-creator-info {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    flex: 1;
+    width: 100%;
 }
-.oc-about-creator-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-.oc-about-creator-name {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--vela-fg, #fff);
-}
-.oc-about-tpfx-tag {
-    font-size: 9.5px;
-    font-weight: 800;
-    background: rgba(230, 193, 90, 0.18);
-    color: #e6c15a;
-    border: 1px solid rgba(230, 193, 90, 0.4);
-    padding: 1px 6px;
-    border-radius: 4px;
-    letter-spacing: 0.5px;
-}
-.oc-about-creator-role {
-    font-size: 11px;
-    color: #51dfc5;
-    font-weight: 600;
-}
-.oc-about-creator-quote {
-    font-size: 11.5px;
-    color: var(--vela-fg-muted, #94a3b8);
-    line-height: 1.4;
-    margin-top: 2px;
-}
-.oc-about-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: 2px;
-}
-.oc-about-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 9px 12px;
-    border-radius: 10px;
-    font-size: 12px;
-    font-weight: 700;
-    text-decoration: none;
-    transition: all 0.15s ease;
-    text-align: center;
-}
-.oc-about-btn-telegram {
-    background: #259cd8;
-    color: #ffffff;
-}
-.oc-about-btn-telegram:hover {
-    background: #31a9e6;
-}
-.oc-about-btn-website {
-    background: #51dfc5;
-    color: #041111;
-}
-.oc-about-btn-website:hover {
-    background: #62ebd2;
-}
-@media (max-width: 480px) {
-    .oc-about-actions {
-        grid-template-columns: 1fr;
-    }
+.oc-splash-tpfx img {
+    max-width: 180px !important;
+    width: 180px !important;
+    height: auto !important;
+    object-fit: contain;
+    display: block;
 }
