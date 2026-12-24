@@ -67,7 +67,6 @@ function aboutDialog(ctx: WidgetContext): void {
               <rect x="38.5" y="26" width="5.5" height="18" rx="2.5" fill="#25A091"/>
             </svg>
           </span>
-          <img class="oc-about-gold-wolf" src="./brand/eduardo.jpg" alt="TPFX" />
         </div>
         <div class="oc-about-title-block">
           <div class="oc-about-title-name">Tradingspot by TPFX</div>
@@ -82,7 +81,7 @@ function aboutDialog(ctx: WidgetContext): void {
 
       <div class="oc-about-creator-card">
         <div class="oc-about-avatar-wrap">
-          <img class="oc-about-avatar" src="https://raw.githubusercontent.com/ishootrawdotcom-ctrl/Tradingspot-by-TPFX/main/public/brand/eduardo.jpg" onerror="this.src='./brand/tpfx-logo.png'" alt="Eduardo Rincón" />
+          <img class="oc-about-avatar" src="./brand/eduardo.jpg" onerror="this.src='https://raw.githubusercontent.com/ishootrawdotcom-ctrl/Tradingspot-by-TPFX/main/public/brand/eduardo.jpg'" alt="Eduardo Rincón" />
         </div>
         <div class="oc-about-creator-info">
           <div class="oc-about-creator-header">
