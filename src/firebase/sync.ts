@@ -72,13 +72,17 @@ function updateTopbarButton(host: HTMLElement): void {
     if (!el) return;
     el.classList.add('oc-auth-btn');
     el.replaceChildren();
-    if (currentUser) {
-        if (currentUser.photoURL) {
-            el.append(h('img.oc-auth-avatar', { src: currentUser.photoURL, alt: '', referrerpolicy: 'no-referrer' }));
+
+    // Verificación robusta del usuario actual (auth.currentUser o variable global)
+    const activeUser = auth.currentUser || currentUser;
+
+    if (activeUser) {
+        if (activeUser.photoURL) {
+            el.append(h('img.oc-auth-avatar', { src: activeUser.photoURL, alt: '', referrerpolicy: 'no-referrer' }));
         }
-        const name = currentUser.displayName?.split(' ')[0] || currentUser.email?.split('@')[0] || 'Account';
+        const name = activeUser.displayName?.split(' ')[0] || activeUser.email?.split('@')[0] || 'Account';
         el.append(h('span', { text: name }));
-        el.title = t(`Signed in as ${currentUser.email ?? name} (Cloud sync active)`, `Sesión iniciada: ${currentUser.email ?? name} (Guardado en la nube activo)`);
+        el.title = t(`Signed in as ${activeUser.email ?? name} (Cloud sync active)`, `Sesión iniciada: ${activeUser.email ?? name} (Guardado en la nube activo)`);
     } else {
         el.append(h('span', { text: t('Sign in', 'Iniciar sesión') }));
         el.title = t('Sign in with Google to save your charts in the cloud', 'Inicia sesión con Google para guardar tus gráficos en la nube');
@@ -88,17 +92,18 @@ function updateTopbarButton(host: HTMLElement): void {
 const GOOGLE_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/><path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.8-.4-2.8s.2-2 .4-2.8L1.6 6.4C.6 8.1 0 10 0 12s.6 3.9 1.6 5.6l3.7-2.8z"/><path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 20.4 7.4 23 12 23z"/></svg>`;
 
 function openAuthDialog(ctx: WidgetContext): void {
+    const activeUser = auth.currentUser || currentUser;
     const body = h('div.oc-form');
     const dlg: Dialog = new Dialog({
-        title: currentUser ? t('Your Account', 'Tu cuenta') : t('Tradingspot by TPFX', 'Tradingspot by TPFX'),
+        title: activeUser ? t('Your Account', 'Tu cuenta') : t('Tradingspot by TPFX', 'Tradingspot by TPFX'),
         content: body,
         host: ctx.host,
         closeOnBackdrop: true,
         onOpenChange: (o) => !o && setTimeout(() => dlg.destroy(), 300),
     });
 
-    if (currentUser) {
-        const u = currentUser;
+    if (activeUser) {
+        const u = activeUser;
         const head = h(
             'div.oc-auth-card',
             {},
@@ -124,7 +129,9 @@ function openAuthDialog(ctx: WidgetContext): void {
             cls: 'oc-btn-danger',
             onClick: async () => {
                 await signOut(auth);
+                currentUser = null;
                 sessionStorage.removeItem(CLOUD_APPLIED_KEY);
+                updateTopbarButton(ctx.host);
                 dlg.hide();
                 ctx.toast(t('Signed out. Switched to Guest Mode.', 'Sesión cerrada. Estás en Modo Invitado.'), 'info');
             },
@@ -142,7 +149,9 @@ function openAuthDialog(ctx: WidgetContext): void {
         googleBtn.onclick = async () => {
             try {
                 const res = await signInWithPopup(auth, googleProvider);
+                currentUser = res.user;
                 localStorage.removeItem(GUEST_KEY);
+                updateTopbarButton(ctx.host);
                 dlg.hide();
                 ctx.toast(`${t('Welcome', 'Bienvenido')}, ${res.user.displayName ?? res.user.email ?? ''}`, 'success');
                 await loadFromCloud(res.user);
@@ -191,6 +200,13 @@ export function registerAuth(): void {
         id: 'oc.auth',
         mount(ctx) {
             let promptShown = false;
+            
+            // Forzar actualización inmediata si Firebase ya tiene un usuario en memoria
+            if (auth.currentUser) {
+                currentUser = auth.currentUser;
+                updateTopbarButton(ctx.host);
+            }
+
             const unsub = onAuthStateChanged(auth, (user) => {
                 currentUser = user;
                 updateTopbarButton(ctx.host);
@@ -199,22 +215,24 @@ export function registerAuth(): void {
                 } else if (!promptShown && !localStorage.getItem(GUEST_KEY)) {
                     promptShown = true;
                     setTimeout(() => {
-                        if (!currentUser && !localStorage.getItem(GUEST_KEY)) openAuthDialog(ctx);
+                        if (!auth.currentUser && !currentUser && !localStorage.getItem(GUEST_KEY)) openAuthDialog(ctx);
                     }, 800);
                 }
             });
 
             const scheduleSave = (): void => {
-                if (!currentUser) return;
+                const u = auth.currentUser || currentUser;
+                if (!u) return;
                 window.clearTimeout(syncTimer);
-                const u = currentUser;
                 syncTimer = window.setTimeout(() => void saveToCloud(u, true), 4000);
             };
             const periodic = window.setInterval(() => {
-                if (currentUser) void saveToCloud(currentUser, true);
+                const u = auth.currentUser || currentUser;
+                if (u) void saveToCloud(u, true);
             }, 20_000);
             const onHide = (): void => {
-                if (currentUser) void saveToCloud(currentUser, true);
+                const u = auth.currentUser || currentUser;
+                if (u) void saveToCloud(u, true);
             };
             window.addEventListener('storage', scheduleSave);
             window.addEventListener('pagehide', onHide);
