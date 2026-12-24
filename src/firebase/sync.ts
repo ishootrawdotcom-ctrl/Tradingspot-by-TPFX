@@ -3,11 +3,13 @@ import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { registerWidgetAction, registerWidgetAttachment, type WidgetContext } from '@luxalgo/vela/plugin';
 import { Dialog } from '@luxalgo/vela/ui';
 import { t } from '../app/i18n';
-import { buildBackup } from '../app/backup';
+import { buildBackup, scheduleCloudRestore, validateBackup } from '../app/backup';
 import { btn, h, icon } from '../app/ui';
 import { auth, db, googleProvider } from './client';
 
 const GUEST_KEY = 'oc.guestChoice';
+const CLOUD_APPLIED_KEY = 'oc-cloud-applied';
+
 let currentUser: User | null = null;
 let syncTimer = 0;
 
@@ -32,7 +34,17 @@ async function loadFromCloud(user: User): Promise<void> {
         const snap = await getDoc(doc(db, 'users', user.uid));
         if (!snap.exists()) {
             await saveToCloud(user, false);
+            return;
         }
+        const raw = snap.data()?.backup;
+        if (!raw || validateBackup(raw) !== null) return;
+
+        // Si ya aplicamos la nube en esta pestaña, no lo repetimos para evitar bucles
+        if (sessionStorage.getItem(CLOUD_APPLIED_KEY) === user.uid) return;
+
+        sessionStorage.setItem(CLOUD_APPLIED_KEY, user.uid);
+        console.log('[firebase] Datos encontrados en la nube. Sincronizando interfaz...');
+        scheduleCloudRestore(raw);
     } catch (err) {
         console.warn('[firebase] Error cargando desde la nube:', err);
     }
@@ -97,6 +109,7 @@ function openAuthDialog(ctx: WidgetContext): void {
             onClick: async () => {
                 await signOut(auth);
                 currentUser = null;
+                sessionStorage.removeItem(CLOUD_APPLIED_KEY);
                 updateTopbarButton(ctx.host, null);
                 dlg.hide();
                 ctx.toast(t('Signed out.', 'Sesión cerrada.'), 'info');
@@ -166,11 +179,11 @@ export function registerAuth(): void {
         mount(ctx) {
             let promptShown = false;
 
-            // EVITAR EL PARPADEO: Chequear localStorage o auth de inmediato
             const cachedUser = auth.currentUser;
             if (cachedUser) {
                 currentUser = cachedUser;
                 updateTopbarButton(ctx.host, cachedUser);
+                void loadFromCloud(cachedUser);
             }
 
             const unsub = onAuthStateChanged(auth, (user) => {
