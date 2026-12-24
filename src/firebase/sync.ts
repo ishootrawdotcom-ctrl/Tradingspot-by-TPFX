@@ -3,39 +3,23 @@ import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { registerWidgetAction, registerWidgetAttachment, type WidgetContext } from '@luxalgo/vela/plugin';
 import { Dialog } from '@luxalgo/vela/ui';
 import { t } from '../app/i18n';
-import { buildBackup, scheduleCloudRestore, validateBackup } from '../app/backup';
+import { buildBackup } from '../app/backup';
 import { btn, h, icon } from '../app/ui';
 import { auth, db, googleProvider } from './client';
 
 const GUEST_KEY = 'oc.guestChoice';
-const CLOUD_APPLIED_KEY = 'oc-cloud-applied';
-
 let currentUser: User | null = null;
-let lastSyncedHash = '';
 let syncTimer = 0;
 
-function computeHash(obj: unknown): string {
-    try {
-        return JSON.stringify(obj);
-    } catch {
-        return '';
-    }
-}
-
-/** Sube el respaldo completo a Firestore (incluyendo gráficos, dibujos, ajustes y localStorage) */
 async function saveToCloud(user: User, silent = true): Promise<boolean> {
     try {
         const backup = buildBackup();
-        const hash = computeHash(backup);
-        if (silent && hash && hash === lastSyncedHash) return true;
-
         await setDoc(doc(db, 'users', user.uid), {
             email: user.email ?? '',
             displayName: user.displayName ?? '',
             updatedAt: serverTimestamp(),
             backup,
         });
-        lastSyncedHash = hash;
         return true;
     } catch (err) {
         console.warn('[firebase] Error guardando en la nube:', err);
@@ -43,28 +27,11 @@ async function saveToCloud(user: User, silent = true): Promise<boolean> {
     }
 }
 
-/** Descarga el respaldo de Firestore y si hay cambios con lo local, lo restaura */
 async function loadFromCloud(user: User): Promise<void> {
     try {
         const snap = await getDoc(doc(db, 'users', user.uid));
         if (!snap.exists()) {
             await saveToCloud(user, false);
-            return;
-        }
-        const raw = snap.data()?.backup;
-        if (!raw || validateBackup(raw) !== null) return;
-
-        const cloudHash = computeHash(raw);
-        const localBackup = buildBackup();
-        const localHash = computeHash(localBackup);
-
-        lastSyncedHash = cloudHash;
-
-        // Si el estado en la nube es diferente al local y no lo hemos aplicado en esta sesión
-        if (cloudHash !== localHash && sessionStorage.getItem(CLOUD_APPLIED_KEY) !== user.uid) {
-            sessionStorage.setItem(CLOUD_APPLIED_KEY, user.uid);
-            console.log('[firebase] Restaurando datos desde la nube...');
-            scheduleCloudRestore(raw);
         }
     } catch (err) {
         console.warn('[firebase] Error cargando desde la nube:', err);
@@ -130,7 +97,6 @@ function openAuthDialog(ctx: WidgetContext): void {
             onClick: async () => {
                 await signOut(auth);
                 currentUser = null;
-                sessionStorage.removeItem(CLOUD_APPLIED_KEY);
                 updateTopbarButton(ctx.host, null);
                 dlg.hide();
                 ctx.toast(t('Signed out.', 'Sesión cerrada.'), 'info');
@@ -200,9 +166,11 @@ export function registerAuth(): void {
         mount(ctx) {
             let promptShown = false;
 
-            if (auth.currentUser) {
-                currentUser = auth.currentUser;
-                updateTopbarButton(ctx.host, auth.currentUser);
+            // EVITAR EL PARPADEO: Chequear localStorage o auth de inmediato
+            const cachedUser = auth.currentUser;
+            if (cachedUser) {
+                currentUser = cachedUser;
+                updateTopbarButton(ctx.host, cachedUser);
             }
 
             const unsub = onAuthStateChanged(auth, (user) => {
@@ -216,11 +184,10 @@ export function registerAuth(): void {
                         if (!auth.currentUser && !currentUser && !localStorage.getItem(GUEST_KEY)) {
                             openAuthDialog(ctx);
                         }
-                    }, 1000);
+                    }, 1200);
                 }
             });
 
-            // SGUARDADO AUTOMÁTICO CADA 10 SEGUNDOS SI HAY CAMBIOS
             const scheduleSave = (): void => {
                 const u = auth.currentUser || currentUser;
                 if (!u) return;
